@@ -1,0 +1,137 @@
+# Awesome Isla — a Don't Starve Together character mod
+
+Play as **Awesome Isla**, a kind, excitable ten-year-old with long light-brown hair, a fluffy purple bow
+headband, a grey raglan tee with purple sleeves and ISLA on the front, black leggings and purple shoes.
+
+## How to play as Isla (step by step)
+
+You need Don't Starve Together on Steam. The steps below are for a Windows computer.
+It takes about 5 minutes.
+
+### Part 1: Put Isla in the game's mods folder
+
+1. Open **Steam**.
+2. Click **Library** at the top.
+3. In the list on the left, find **Don't Starve Together**. Right-click it.
+4. Point to **Manage**, then click **Browse local files**. A folder opens.
+5. Double-click the folder named **mods** to open it.
+6. Copy this whole folder (the one with this README in it) into the **mods** folder.
+7. Give the copied folder a simple name, like `awesome_isla`. No spaces is best.
+8. Open your new folder to check it. You should see `modinfo.lua` and `modmain.lua` right
+   inside it. If you only see one more folder, you put it one folder too deep. Move it up
+   one level.
+
+### Part 2: Turn Isla on
+
+1. Start **Don't Starve Together**.
+2. On the main menu, click **Mods**.
+3. Click the **Server Mods** tab.
+4. Find **Awesome Isla** in the list. Her picture has a purple bow.
+5. Click her name, then click **Enable** (or click the box next to her name).
+   A green check mark shows she is on.
+6. Click **Apply**. If the game asks to restart, say yes.
+
+### Part 3: Start a world and pick Isla
+
+1. On the main menu, click **Play**, then **Host Game**.
+2. Pick an empty slot to make a new world. (Or pick an old world to add Isla to it.)
+3. Click the **Mods** tab at the top. Make sure **Awesome Isla** has a green check mark.
+4. Click **Generate World** (or **Resume** for an old world).
+5. When the character list shows up, click **Awesome Isla**. Then click **Select**.
+6. Have fun!
+
+### Playing with friends
+
+Every player in the world needs Isla too, even friends who pick someone else.
+Each friend has to do **Part 1** on their own computer. If they don't, the game won't let them join.
+
+### If something goes wrong
+
+- **Isla is not in the Mods list.** Go back to Part 1, step 8. The `modinfo.lua` file must be
+  right inside your Isla folder, not in a folder inside it. Then close the game and open it again.
+- **The game says a mod crashed.** Turn Isla off in the Mods screen so you can play.
+  Then ask a grown-up to look at the file `client_log.txt`. It is in
+  `Documents\Klei\DoNotStarveTogether`. The last lines say what went wrong.
+- **Using a Mac?** The mods folder is in a different place. In Part 1, after step 4,
+  right-click **dontstarve_steam** and choose **Show Package Contents**. Then open
+  **Contents**, then **mods**.
+
+## Perks
+
+- **Never starves.** Her hunger never drains, and anything that lowers it is topped right back up.
+- **Never loses her cool.** Sanity doesn't drain at night, in the dark or near monsters, and any
+  sudden loss is topped right back up, so shadow creatures never appear. (Lunacy areas behave normally.)
+- **Glows in the dark.** She gives off a warm light about as bright as a hand-held torch, so
+  she can always see at night and Charlie (the thing in the dark) leaves her alone. The glow
+  goes away while she's a ghost and comes back when she's revived.
+- **Monsters can't hurt her.** Damage from any other creature, player, trap, or Charlie in the dark is
+  ignored. Healing still works. Every so often she says so, kindly ("Let's be friends instead!").
+- **Talks like a ten-year-old.** Everything she says is in her own voice: kind, excitable,
+  always sharing, and a little scared of the dark.
+
+Stats and starting inventory are defined in `TUNING` in `modmain.lua`.
+
+## For mod makers
+
+### Layout
+
+| Path | What |
+| --- | --- |
+| `modinfo.lua`, `modmain.lua` | Mod metadata, assets, character registration, speech merge |
+| `scripts/prefabs/awesome_isla.lua` | The character prefab: stats, no-starve, no-sanity-drain, no-enemy-damage, her glow (`awesome_isla_light`) |
+| `scripts/prefabs/awesome_isla_none.lua` | Base skin (normal + ghost builds) |
+| `scripts/speech_awesome_isla.lua` | Her hand-written lines. Edit these by hand; they always win. |
+| `scripts/speech_awesome_isla_more.lua` | Generated: every other default game line, rewritten in her voice |
+| `exported/awesome_isla/` | Body-part sprites (Spriter `.scml` + PNGs) |
+| `exported/ghost_awesome_isla_build/` | Ghost sprites |
+| `anim/*.zip` | Compiled character and ghost builds |
+| `bigportraits/`, `images/`, `modicon.*` | Portraits, avatars, map icon, name plates (`.png` source → `.tex` + `.xml`) |
+| `tools/` | Python asset pipeline (see below) |
+
+### Speech
+
+`modmain.lua` loads `speech_awesome_isla_more.lua` and merges `speech_awesome_isla.lua` on top of it,
+key by key. A hand-written list (such as `COMBAT_QUIT`) replaces the whole list. To change a line,
+add it to `speech_awesome_isla.lua`; don't edit the generated file by hand. Game updates add new lines
+over time, and anything missing from both files falls back to the game's default line.
+
+### Rebuilding the art
+
+You don't need Don't Starve Mod Tools. `tools/` has a small Python pipeline (`pip install pillow numpy`).
+All of her art comes from the concept painting `awesome-isla-concept.PNG`.
+The concept painting is not kept in this repository. To rebuild the art, put
+`awesome-isla-concept.PNG` in this folder first. You only need it to rebuild: the finished art
+is already here.
+
+```sh
+# 0. cut the concept art out of its background -> tools/concept/awesome_isla_cutout.png
+python tools/cutout_concept.py
+
+# 1. sprites: the head is cut from the concept with a blank face (tools/concept_head.py),
+#    the body parts are the template's, recoloured and detailed to match the concept
+python tools/make_isla_art.py tools/templates/esctemplate_parts exported/awesome_isla
+
+# 2. compile the anim builds (build.bin + DXT5 atlases)
+cd tools
+python build_anim.py ../exported/awesome_isla ../exported/awesome_isla/awesome_isla.scml awesome_isla ../anim/awesome_isla.zip templates/player_anim.bin
+python build_anim.py ../exported/ghost_awesome_isla_build ../exported/ghost_awesome_isla_build/ghost_awesome_isla_build.scml ghost_awesome_isla_build ../anim/ghost_awesome_isla_build.zip templates/ghost_anim.bin
+python verify_build.py ../anim/awesome_isla.zip ../exported/awesome_isla
+cd ..
+
+# 3. portraits, avatars, icons, name plates (+ .tex/.xml), from the concept cutout
+python tools/make_isla_ui.py .
+```
+
+In game the head is drawn over the arms, so `concept_head.py` splices her hair to shoulder
+length (the hair down to the jaw, then the concept's own pointed tips); the portraits keep the
+full length. The head frames are 20px taller than the template's to fit the tips, and
+`make_isla_art.py` rewrites the `.scml` so each frame keeps its pivot on the same pixel.
+The autocompiler in Don't Starve Mod Tools will also rebuild everything from the PNGs and `.scml`,
+if you have it installed.
+
+### Uploading to the Workshop
+
+Exclude `tools/`, `exported/`, `awesome-isla-concept.PNG` and any reference photos when uploading
+to the Workshop.
+
+Based on the [Extended Sample Character](https://forums.kleientertainment.com/forums/topic/46849-tutorial-using-extended-sample-character-template/) template.

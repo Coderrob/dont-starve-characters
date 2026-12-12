@@ -38,3 +38,9 @@ luac.out
 *.i*86
 *.x86_64
 *.hex
+
+# Character mods ship their compiled animations as zips
+!*/anim/*.zip
+
+# Python caches from the art tools
+__pycache__/
