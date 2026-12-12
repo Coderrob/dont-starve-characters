@@ -99,9 +99,6 @@ over time, and anything missing from both files falls back to the game's default
 
 You don't need Don't Starve Mod Tools. `tools/` has a small Python pipeline (`pip install pillow numpy`).
 All of her art comes from the concept painting `awesome-isla-concept.PNG`.
-The concept painting is not kept in this repository. To rebuild the art, put
-`awesome-isla-concept.PNG` in this folder first. You only need it to rebuild: the finished art
-is already here.
 
 ```sh
 # 0. cut the concept art out of its background -> tools/concept/awesome_isla_cutout.png
