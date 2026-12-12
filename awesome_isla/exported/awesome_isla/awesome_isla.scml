@@ -140,9 +140,9 @@
         <file id="3" name="headbase_hat/headbase_hat-3.png" width="300" height="300" pivot_x="0.520832" pivot_y="0.186585"/>
     </folder>
     <folder id="12" name="hairpigtails">
-        <file id="0" name="hairpigtails/hairpigtails-0.png" width="250" height="300" pivot_x="0.713297" pivot_y="0.538501"/>
-        <file id="1" name="hairpigtails/hairpigtails-1.png" width="250" height="300" pivot_x="0.329298" pivot_y="0.491335"/>
-        <file id="2" name="hairpigtails/hairpigtails-2.png" width="250" height="300" pivot_x="0.713297" pivot_y="0.538501"/>
+        <file id="0" name="hairpigtails/hairpigtails-0.png" width="89" height="105" pivot_x="0.662921" pivot_y="1.209524"/>
+        <file id="1" name="hairpigtails/hairpigtails-1.png" width="86" height="102" pivot_x="0.360465" pivot_y="1.088235"/>
+        <file id="2" name="hairpigtails/hairpigtails-2.png" width="200" height="143" pivot_x="0.260000" pivot_y="0.923077"/>
         <file id="3" name="hairpigtails/hairpigtails-3.png" width="250" height="300" pivot_x="0.713297" pivot_y="0.538501"/>
         <file id="4" name="hairpigtails/hairpigtails-4.png" width="250" height="300" pivot_x="0.329298" pivot_y="0.491335"/>
     </folder>
