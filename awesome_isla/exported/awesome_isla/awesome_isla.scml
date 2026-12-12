@@ -39,7 +39,7 @@
         <file id="0" name="headbase/headbase-0.png" width="300" height="320" pivot_x="0.520832" pivot_y="0.237423"/>
         <file id="1" name="headbase/headbase-1.png" width="300" height="320" pivot_x="0.545165" pivot_y="0.233048"/>
         <file id="2" name="headbase/headbase-2.png" width="300" height="320" pivot_x="0.520832" pivot_y="0.237423"/>
-        <file id="3" name="headbase/headbase-3.png" width="300" height="300" pivot_x="0.520832" pivot_y="0.186585"/>
+        <file id="3" name="headbase/headbase-3.png" width="300" height="320" pivot_x="0.520832" pivot_y="0.237423"/>
     </folder>
     <folder id="2" name="hair">
         <file id="0" name="hair/hair-0.png" width="400" height="400" pivot_x="0.50563" pivot_y="0.381312"/>
@@ -137,12 +137,12 @@
         <file id="0" name="headbase_hat/headbase_hat-0.png" width="300" height="320" pivot_x="0.520832" pivot_y="0.237423"/>
         <file id="1" name="headbase_hat/headbase_hat-1.png" width="300" height="320" pivot_x="0.545165" pivot_y="0.233048"/>
         <file id="2" name="headbase_hat/headbase_hat-2.png" width="300" height="320" pivot_x="0.520832" pivot_y="0.237423"/>
-        <file id="3" name="headbase_hat/headbase_hat-3.png" width="300" height="300" pivot_x="0.520832" pivot_y="0.186585"/>
+        <file id="3" name="headbase_hat/headbase_hat-3.png" width="300" height="320" pivot_x="0.520832" pivot_y="0.237423"/>
     </folder>
     <folder id="12" name="hairpigtails">
-        <file id="0" name="hairpigtails/hairpigtails-0.png" width="89" height="105" pivot_x="0.662921" pivot_y="1.209524"/>
-        <file id="1" name="hairpigtails/hairpigtails-1.png" width="86" height="102" pivot_x="0.360465" pivot_y="1.088235"/>
-        <file id="2" name="hairpigtails/hairpigtails-2.png" width="200" height="143" pivot_x="0.260000" pivot_y="0.923077"/>
+        <file id="0" name="hairpigtails/hairpigtails-0.png" width="94" height="142" pivot_x="0.691489" pivot_y="0.887324"/>
+        <file id="1" name="hairpigtails/hairpigtails-1.png" width="85" height="137" pivot_x="0.341176" pivot_y="0.788321"/>
+        <file id="2" name="hairpigtails/hairpigtails-2.png" width="94" height="159" pivot_x="0.606383" pivot_y="0.672956"/>
         <file id="3" name="hairpigtails/hairpigtails-3.png" width="250" height="300" pivot_x="0.713297" pivot_y="0.538501"/>
         <file id="4" name="hairpigtails/hairpigtails-4.png" width="250" height="300" pivot_x="0.329298" pivot_y="0.491335"/>
     </folder>

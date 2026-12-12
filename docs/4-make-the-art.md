@@ -76,10 +76,13 @@ python tools/make_isla_art.py tools/templates/esctemplate_parts exported/brave_b
 This takes a minute. Then open the folders in `exported/brave_bea/` and look:
 
 - `headbase/headbase-0.png`: the head from the front. It should have no face, because the
-  face is a separate sprite.
+  face is a separate sprite. `headbase-1.png` is the head from the side (facing right, with
+  an ear), and `headbase-2.png` is the back of the head (all hair).
 - `face/`: 33 faces. Each is an **expression**: happy, scared, talking, blinking, and more.
   They use the eyes, nose, blush and mouth from your painting.
 - `torso/`, `arm_upper/`, `leg/`, `foot/`: the body, in your colors.
+- `exported/ghost_brave_bea_build/`: your character's ghost, with round eyes and your
+  character's bow (if the painting has a purple bow).
 
 ## Step 5: Build the art for the game
 
