@@ -32,7 +32,7 @@ CUT_Y = 238        # head-image row just below the ears, where the hanging hair 
 OVERLAP = 64       # rows above the cut copied into the piece, hidden behind the head; the
                    # pieces swing and slide by up to ~40px, so this keeps them joined
 FADE = 48          # the top rows of the overlap fade in, so its top edge never shows
-TIP_W, TIP_LEN = 9, 16   # the head's hair ends in pointed tips over the piece, not a straight cut
+TIP_W, TIP_LEN = 21, 26
 FACE_GROW = 5      # pixels the skin mask is grown by, to keep the face's ink outline
 
 
@@ -69,22 +69,25 @@ def cut_line(width):
 
 
 def cut_from_head(head, mask):
-    """The head with the moved hair removed below the cut line, which ends in hair tips
-    with a dark edge, so where it overlaps the swinging piece it looks like layered hair."""
+    """Feather the ends of the short locks over the moving hair."""
     arr = np.asarray(head).copy()
     rows = np.arange(arr.shape[0])[:, None]
-    line = cut_line(arr.shape[1])[None, :]
-    below = mask & (rows >= line)
-    edge = mask & (rows >= line - 2.5) & ~below & (arr[:, :, 3] > 0)
-    arr[below, 3] = 0
-    arr[edge, :3] = (arr[edge, :3] * 0.45).astype(np.uint8)
+    distance = cut_line(arr.shape[1])[None, :] - rows
+    fade = np.clip(distance / 10, 0, 1)
+    arr[mask, 3] = (arr[mask, 3] * fade[mask]).astype(np.uint8)
+    arr[arr[..., 3] == 0] = 0
     return Image.fromarray(arr, "RGBA")
 
 
 def piece_image(head, mask):
     """The moved hair on its own, faded in over the overlap rows above the cut."""
     arr = np.asarray(head).copy()
-    arr[~mask, 3] = 0
+    # Taper the hidden margin so the outside edge has no step at the join.
+    rows = np.arange(mask.shape[0])[:, None]
+    keep = mask.copy()
+    for px in range(1, EDGE_TRIM + 1):
+        keep &= (rows >= CUT_Y - 4 * px) | _shrink(mask, px)
+    arr[~keep, 3] = 0
     fade = np.clip((np.arange(arr.shape[0]) - (CUT_Y - OVERLAP)) / FADE, 0, 1)
     arr[:, :, 3] = (arr[:, :, 3] * fade[:, None]).astype(np.uint8)
     return Image.fromarray(arr, "RGBA")
@@ -114,62 +117,25 @@ CENTRE_OVERLAP = 22   # the two front pieces reach this far past the middle, fad
 EDGE_TRIM = 5         # px trimmed off the hidden strip above the cut (the head's outline)
 
 
-def back_fill(back, side, pivot_x, mask):
-    """Hair from the back view (head frame 2) that widens a front piece to the middle.
-
-    From behind, the game draws the body in front of the head, and only the two front
-    pieces in front of the body; without this, the middle of her back shows no hair. From
-    the front the pieces are drawn behind everything, so the extra hair stays hidden."""
-    arr = np.asarray(back)
-    h, w = arr.shape[:2]
-    rows = np.arange(h)[:, None]
-    cols = np.arange(w)[None, :]
-    fill = (arr[:, :, 3] > 0) & (rows >= CUT_Y - OVERLAP) & ~mask
-    if side == "left":
-        fill &= cols < pivot_x + CENTRE_OVERLAP
-    else:
-        fill &= cols >= pivot_x - CENTRE_OVERLAP
-    return fill
-
-
-def _grow(mask, px):
-    img = Image.fromarray((mask * 255).astype(np.uint8))
-    return np.asarray(img.filter(ImageFilter.MaxFilter(px * 2 + 1))) > 127
-
-
 def _shrink(mask, px):
     img = Image.fromarray((mask * 255).astype(np.uint8))
     return np.asarray(img.filter(ImageFilter.MinFilter(px * 2 + 1))) > 127
 
 
-def _purple(arr):
-    r, g, b = (arr[:, :, i].astype(int) for i in range(3))
-    return (r - g > 40) & (b - g > 25)
+def front_piece(back, side, pivot_x):
+    """Split the continuous back painting into two swaying locks.
 
-
-def front_piece(head, back, side, pivot_x, mask):
-    """A front piece: her hanging hair, widened to the middle of her back.
-
-    The piece is painted from the back view's hair (one painting, so no outlines or hair
-    ends of the front painting show inside it when seen from behind), with its outline
-    and pointed tips around the outside. Also:
-      * bits of the headband are left out (the head shows the band where it belongs);
-      * above the cut, the outline around the edge of the head isn't carried along;
-      * the edge past the middle fades out over the other piece, so the seam is soft."""
-    fill = back_fill(back, side, pivot_x, mask)
-    arr = np.asarray(head).copy()
-    b = np.asarray(back)
-    use = (mask | fill) & (b[:, :, 3] > 0)
-    arr[use] = b[use]
-    keep = (mask | fill) & ~_grow(_purple(arr) & (arr[:, :, 3] > 0), 7)   # the band and its outline
+    The band ends above the overlap. Use only the rear painting so the front
+    silhouette cannot show through between its tips.
+    """
+    arr = np.asarray(back).copy()
     rows = np.arange(arr.shape[0])[:, None]
-    above = rows < CUT_Y
-    keep = np.where(above, _shrink(keep, EDGE_TRIM), keep)
+    keep = (arr[:, :, 3] > 0) & (rows >= CUT_Y - OVERLAP)
     cols = np.arange(arr.shape[1])[None, :]
     past = (cols - pivot_x) if side == "left" else (pivot_x - cols)
     soft = np.clip(1 - past / CENTRE_OVERLAP, 0, 1)
     arr[:, :, 3] = (arr[:, :, 3] * soft).astype(np.uint8)
-    return Image.fromarray(arr, "RGBA"), keep
+    return Image.fromarray(arr, "RGBA"), keep & (arr[:, :, 3] > 0)
 
 
 def split(heads, head_pivots, back=None):
@@ -190,10 +156,11 @@ def split(heads, head_pivots, back=None):
         pivot_x = head_pivots[head_frame][0]
         mask = hair_below_ears(head, side, pivot_x)
         if back is not None and side in ("left", "right"):
-            src, keep = front_piece(head, back, side, pivot_x, mask)
+            src, keep = front_piece(back, side, pivot_x)
         else:
-            src, keep = head, mask
-            keep = np.where(np.arange(keep.shape[0])[:, None] < CUT_Y, _shrink(keep, EDGE_TRIM), keep)
+            # Keep the band above the ear on the head, even during a large swing.
+            y, x = np.indices(mask.shape)
+            src, keep = head, mask & ((y >= 202) | (x < 103))
         pieces[pig_frame] = warp_to_pigtail(piece_image(src, keep), head_pivots[head_frame], rest)
         masks[head_frame] = masks.get(head_frame, np.zeros_like(mask)) | mask
         heads[head_frame] = cut_from_head(head, mask)

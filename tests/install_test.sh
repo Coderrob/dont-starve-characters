@@ -33,6 +33,7 @@ make_character() {
     printf 'icon\n' | tee "$1/modicon.xml" >"$1/modicon.tex"
     printf 'return {}\n' >"$1/scripts/prefabs/$2.lua"
     printf 'print("dev")\n' >"$1/tools/dev.py"
+    printf '{"id":"%s"}\n' "$2" >"$1/character.json"
     printf '# readme\n' >"$1/README.md"
     printf 'art\n' >"$1/${2}_concept.png"
     cp "$REPO/install.sh" "$1/install.sh"
@@ -163,6 +164,7 @@ test_installs_only_game_files() {
         && expect_same "$repo/isla/anim/isla.zip" "$game/mods/isla/anim/isla.zip" \
         && expect_file "$game/mods/isla/modinfo.lua" \
         && expect_no_file "$game/mods/isla/tools" && expect_no_file "$game/mods/isla/README.md" \
+        && expect_no_file "$game/mods/isla/character.json" \
         && expect_no_file "$game/mods/isla/isla_concept.png" && expect_no_file "$game/mods/isla/install.sh" \
         && expect_no_file "$game/mods/.isla.installing"
 }
@@ -373,7 +375,8 @@ test_verbose_and_log_file_record_every_step() {
 test_full_copies_mod_making_files_too() {
     local repo game; repo="$(new_repo isla)"; game="$(new_game)"
     run "$repo/install.sh" none --full --game-dir "$game"
-    expect_code 0 && expect_file "$game/mods/isla/tools/dev.py" && expect_file "$game/mods/isla/README.md"
+    expect_code 0 && expect_file "$game/mods/isla/tools/dev.py" && expect_file "$game/mods/isla/README.md" \
+        && expect_file "$game/mods/isla/character.json"
 }
 
 # ============================================================================ negative tests

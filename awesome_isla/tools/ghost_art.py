@@ -1,135 +1,75 @@
-"""Isla's ghost, from the template's ghost (tools/templates/ghost_parts).
+"""Dress the template's floating ghost with Isla's bow and round ink-ringed eyes."""
+from PIL import Image, ImageDraw
 
-The template ghost is the template cat's: almond cat eyes and two tufts that stick out at
-its sides. Isla's ghost instead has:
-  * round eyes (the open, angry and sad ones are made as wide as they are tall, keeping
-    their lashes and expression; the closed ones stay as they are),
-  * no side tufts (ghost_hairpigtails is emptied, like the game's own kid ghosts),
-  * her purple bow on top of her head, cut from the painting, on every whole-ghost frame.
-
-Called by make_isla_art.py; it writes exported/ghost_<name>_build next to the player art.
-"""
-import os
-import re
-import shutil
-
-import numpy as np
-from PIL import Image, ImageFilter
-
-import concept_head
-
-SCML_ENTRY = r'name="%s" width="(\d+)" height="(\d+)" pivot_x="([^"]+)" pivot_y="([^"]+)"'
-ROUND_EYES = (0, 1, 2)       # open, angry, sad; 3 is closed
-BOW_WIDTH = 0.55             # bow width, as a share of the ghost's body width
-BOW_DOWN = 0.30              # how much of the bow's height overlaps the top of the head
+from sprites import SpriteSet
+import face_frames
 
 
-def _components(mask):
-    """Connected parts of a mask, as lists of (y, x) arrays (8-connected flood)."""
-    seen = np.zeros_like(mask)
-    parts = []
-    for y, x in zip(*np.nonzero(mask)):
-        if seen[y, x]:
-            continue
-        stack, ys, xs = [(y, x)], [], []
-        seen[y, x] = True
-        while stack:
-            cy, cx = stack.pop()
-            ys.append(cy)
-            xs.append(cx)
-            for ny in (cy - 1, cy, cy + 1):
-                for nx in (cx - 1, cx, cx + 1):
-                    if 0 <= ny < mask.shape[0] and 0 <= nx < mask.shape[1] and mask[ny, nx] and not seen[ny, nx]:
-                        seen[ny, nx] = True
-                        stack.append((ny, nx))
-        parts.append((np.array(ys), np.array(xs)))
-    return parts
+def bow(cutout):
+    """Keep the loops and central knot above the headband on the 719px cutout."""
+    with Image.open(cutout) as source:
+        ribbon = source.convert("RGBA").crop((0, 0, 719, 370))
+    # The loops meet the band at the sides of the knot.
+    mask = Image.new("L", ribbon.size)
+    draw = ImageDraw.Draw(mask)
+    draw.rectangle((0, 0, 718, 294), fill=255)
+    draw.ellipse((317, 241, 443, 367), fill=255)
+    ribbon.paste((0, 0, 0, 0), mask=mask.point(lambda v: 255 - v))
+    return ribbon.crop(ribbon.getbbox())
 
 
-def round_eyes(img):
-    """Each eye (white plus its ink ring and lashes) stretched so its white is round."""
-    a = np.asarray(img.convert("RGBA"))
-    grown = np.asarray(Image.fromarray(((a[..., 3] > 20) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) > 127
-    out = Image.new("RGBA", img.size)
-    for ys, xs in _components(grown):
-        if len(ys) < 30:
-            continue
-        x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
-        piece = np.zeros_like(a)
-        piece[ys, xs] = a[ys, xs]
-        crop = Image.fromarray(piece[y0:y1, x0:x1], "RGBA")
-        sub = piece[y0:y1, x0:x1]
-        white = (sub[..., 3] > 200) & (sub[..., :3].min(2) > 200)
-        if white.sum() < 10:
-            out.alpha_composite(crop, (int(x0), int(y0)))
-            continue
-        wy, wx = np.nonzero(white)
-        w, h = np.ptp(wx) + 1, np.ptp(wy) + 1
-        kx, ky = np.sqrt(h / w), np.sqrt(w / h)
-        cx, cy = x0 + wx.mean(), y0 + wy.mean()
-        size = (max(1, int(round(crop.width * kx))), max(1, int(round(crop.height * ky))))
-        crop = crop.resize(size, Image.LANCZOS)
-        pos = (int(round(cx - (cx - x0) * kx)), int(round(cy - (cy - y0) * ky)))
-        out.alpha_composite(crop, pos)
-    return out
+def eyes(template, index, features):
+    """Register the eyes to the whites in each expression. Keep the closed lids."""
+    if index == 3:
+        return template
+    result = Image.new("RGBA", template.size)
+    for name, eye in zip(("eye_left", "eye_right"), face_frames.template_eyes(template), strict=True):
+        if index == 0:
+            piece = features[name][0]
+            # Match the painted rings' width and height, excluding the lashes.
+            white, = face_frames.template_eyes(piece)
+            face_frames.paste(result, piece, eye["c"], 42 / white["w"], 42 / white["h"], white["c"])
+        else:
+            # Preserve the angry and shy lids on the two expressive frames.
+            mid = template.width // 2
+            left = 0 if name == "eye_left" else mid
+            piece = template.crop((left, 0, left + mid, template.height))
+            x, y = eye["c"]
+            face_frames.paste(result, piece, (x, y), 35 / eye["w"], 37 / eye["h"], (x - left, y))
+    return result
 
 
-def bow():
-    """The purple bow from the painting (with its ink outline), cropped to its bounding box."""
-    rgb, alpha, face, ears, purple, fbox = concept_head.load()
-    top = int(fbox[1] - (fbox[3] - fbox[1]) * 0.42)       # above the band: just the bow
-    keep = np.asarray(Image.fromarray((purple * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(15))) > 127
-    keep[top:] = False
-    arr = np.dstack([np.clip(rgb, 0, 255), np.where(keep, alpha, 0)]).astype(np.uint8)
-    img = Image.fromarray(arr, "RGBA")
-    return img.crop(img.getbbox())
-
-
-def body_with_bow(body, pivot):
-    """The ghost body with the bow on top. Returns (image, new pivot in pixels)."""
-    bb = body.getbbox()
-    b = bow()
-    w = int((bb[2] - bb[0]) * BOW_WIDTH)
-    b = b.resize((w, int(b.height * w / b.width)), Image.LANCZOS)
-    top = bb[1] - int(b.height * (1 - BOW_DOWN))
-    extra = max(0, -top)
+def attach(parts, symbol, index, ribbon):
+    """Extend the canvas above the crown without changing the rig's body pivot."""
+    body = parts.image(symbol, index)
+    left, top, right, _ = body.getbbox()
+    width = round((right - left) * .62)
+    knot = ribbon.resize((width, round(width * ribbon.height / ribbon.width)), Image.LANCZOS)
+    y = top - round(knot.height * .78)
+    extra = max(0, -y)
     out = Image.new("RGBA", (body.width, body.height + extra))
     out.alpha_composite(body, (0, extra))
-    out.alpha_composite(b, ((bb[0] + bb[2] - w) // 2, top + extra))
-    return out, (pivot[0], pivot[1] + extra)
+    out.alpha_composite(knot, ((left + right - width) // 2, y + extra))
+    px, py = parts.pivot(symbol, index)
+    parts.replace(symbol, index, out, (px, py + extra))
 
 
-def make(src, dst):
-    """Copy the template ghost from src to dst and make it Isla's."""
-    name = os.path.basename(dst.rstrip("/\\"))
-    for folder in os.listdir(src):
-        p = os.path.join(src, folder)
-        if os.path.isdir(p):
-            shutil.copytree(p, os.path.join(dst, folder), dirs_exist_ok=True)
-    scml = open(os.path.join(src, "ghost_template.scml"), encoding="utf-8").read()
+def make(src, dst, cutout, features):
+    parts = SpriteSet(src / "ghost_template.scml")
+    parts.clear("ghost_hairpigtails")
+    parts.transform("ghost_eyes", lambda img, i: eyes(img, i, features))
+    ribbon = bow(cutout)
+    # Only the first two transition frames have an intact crown.
+    for symbol in ("ghost_tail", "ghost_body", "ghost_FX"):
+        for i in ((8, 9) if symbol == "ghost_FX" else parts.indices(symbol)):
+            attach(parts, symbol, i, ribbon)
+    parts.save(dst)
 
-    for i in ROUND_EYES:
-        p = os.path.join(dst, "ghost_eyes", "ghost_eyes-%d.png" % i)
-        round_eyes(Image.open(p)).save(p)
-    tufts = os.path.join(dst, "ghost_hairpigtails")
-    for f in os.listdir(tufts):
-        p = os.path.join(tufts, f)
-        Image.new("RGBA", Image.open(p).size).save(p)
-
-    # the bow goes on every whole-ghost frame: ghost_tail is the floating ghost, ghost_body
-    # the one used when it's hit
-    for folder in ("ghost_body", "ghost_tail"):
-        for f in sorted(os.listdir(os.path.join(dst, folder))):
-            entry = "%s/%s" % (folder, f)
-            m = re.search(SCML_ENTRY % re.escape(entry), scml)
-            if not m:
-                continue
-            w, h, px, py = m.groups()
-            path = os.path.join(dst, folder, f)
-            img, (qx, qy) = body_with_bow(Image.open(path).convert("RGBA"),
-                                          (float(px) * int(w), (1 - float(py)) * int(h)))
-            img.save(path)
-            scml = re.sub(SCML_ENTRY % re.escape(entry), 'name="%s" width="%d" height="%d" pivot_x="%.6f" pivot_y="%.6f"' % (
-                entry, img.width, img.height, qx / img.width, 1 - qy / img.height), scml)
-    with open(os.path.join(dst, name + ".scml"), "w", encoding="utf-8") as f:
-        f.write(scml)
+    # Use the same floating pose for the avatar. The idle bank places the
+    # eye pivot 6.75px right and 421.7px above the tail pivot.
+    portrait = parts.image("ghost_tail", 0).copy()
+    x, y = parts.pivot("ghost_tail", 0)
+    ex, ey = parts.pivot("ghost_eyes", 0)
+    portrait.alpha_composite(parts.image("ghost_eyes", 0),
+                             (round(x + 6.75 - ex), round(y - 421.7 - ey)))
+    return portrait

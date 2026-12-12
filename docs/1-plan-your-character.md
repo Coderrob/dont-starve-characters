@@ -70,9 +70,10 @@ and make yours the same way.
 - **Thin arms and legs,** and simple shoes.
 - **Scratchy, hand-drawn black lines,** and soft, slightly dull colors.
 
-**Draw the face features as dark marks on the skin.** The tools find the eyes, nose,
-mouth and blush by looking for marks inside the skin color. The two biggest marks must be
-the eyes. Blush works best as a few short dark lines on a pink patch, like Isla's.
+**Plan separate face and body drawings.** The menu can use the whole painting.
+For play, the game needs separate sprites for the eyes, mouth, head, hair and body.
+Isla has a custom generator for her painting. You can draw your own sprites directly
+or write a generator for your character.
 
 **Size:** make the picture about 1000 pixels wide or more. Save it as a PNG file.
 

@@ -96,7 +96,7 @@ Stats and starting inventory are defined in `TUNING` in `modmain.lua`.
 | `exported/ghost_awesome_isla_build/` | Ghost sprites |
 | `anim/*.zip` | Compiled character and ghost builds |
 | `bigportraits/`, `images/`, `modicon.*` | Portraits, avatars, map icon, name plates (`.png` source → `.tex` + `.xml`) |
-| `tools/` | Python asset pipeline (see below) |
+| `tools/` | Isla-specific artwork and sprite generator |
 
 ### Speech
 
@@ -107,68 +107,57 @@ over time, and anything missing from both files falls back to the game's default
 
 ### Rebuilding the art
 
-You don't need Don't Starve Mod Tools. `tools/` has a small Python pipeline (`pip install pillow numpy`).
-All of her art comes from the concept painting `awesome-isla-concept.PNG`.
+Use the [shared toolkit](../tools/README.md) from the repository root. Players can
+install this folder by itself. Rebuilding the art requires the repository's tools and
+templates as well as this folder.
 
 ```sh
-# 0. cut the concept art out of its background -> tools/concept/awesome_isla_cutout.png
-python tools/cutout_concept.py
-
-# 1. sprites: the head is cut from the concept with a blank face (tools/concept_head.py),
-#    every face expression gets her own eyes, nose, blush and mouth (tools/face_frames.py,
-#    features from tools/concept_face.py), her long hair moves behind the body
-#    (tools/hair_split.py), the template cat's leftover frames become hers
-#    (tools/leftover_frames.py), the body parts are the template's, recoloured and detailed,
-#    and her ghost is made next to it (tools/ghost_art.py)
-python tools/make_isla_art.py tools/templates/esctemplate_parts exported/awesome_isla
-
-# 2. compile the anim builds (build.bin + DXT5 atlases)
-cd tools
-python build_anim.py ../exported/awesome_isla ../exported/awesome_isla/awesome_isla.scml awesome_isla ../anim/awesome_isla.zip templates/player_anim.bin
-python build_anim.py ../exported/ghost_awesome_isla_build ../exported/ghost_awesome_isla_build/ghost_awesome_isla_build.scml ghost_awesome_isla_build ../anim/ghost_awesome_isla_build.zip templates/ghost_anim.bin
-python verify_build.py ../anim/awesome_isla.zip ../exported/awesome_isla
-cd ..
-
-# 3. portraits, avatars, icons, name plates (+ .tex/.xml), from the concept cutout
-python tools/make_isla_ui.py .
+python -m pip install -r tools/requirements.txt
+python tools/build.py awesome_isla
+python tools/verify.py awesome_isla
 ```
 
-In game the head is drawn over the arms, so `concept_head.py` splices her hair to shoulder
-length (the hair down to the jaw, then the concept's own pointed tips); the portraits keep the
-full length. `hair_split.py` then moves the hair below her ears out of the head and into the
-`hairpigtails` pieces, which the game draws behind her body and arms, and sways when she moves.
-Each piece uses the game's own head-to-pigtail transform, so at rest it lines up exactly.
-The pieces also carry hair from well above the cut, hidden behind the head, and the head's
-hair ends in pointed tips over them, so they stay joined when the hair swings.
-From behind, the game draws her body in front of her head and only the two front pieces in
-front of the body, so those pieces are painted from the back view's hair out to the middle of her
-back (hidden behind her body when she faces you), one painting with its own outline and
-pointed tips, so no stray outlines show inside the hair when they swing. The back head keeps
-its hair too, so a big swing (chopping) shows hair under the pieces, not a gap.
+[`character.json`](character.json) selects the concept painting, templates, generator,
+palette, shirt text, facial scale and portrait crops. The generator in
+`tools/make_isla_art.py` knows Isla's particular drawing and rig. It creates both sets
+of sprites and a ghost portrait for the shared UI generator. Shirt lettering supports
+A, I, L, S or a blank shirt. This setting changes the player sprites. The printed
+letters in the original portraits are part of their artwork.
 
-The side and back views are drawn, not copied from the front (`concept_head.py`): the side
-view is a profile facing right (drawn like the game's girls: a small pointed, upturned nose, little
-lips and a smile, a pointed chin and a straight jaw back to an ear on the hairline; the whole
-bow, hair over the top and down the back; the shape is the `PROFILE` list), placed where the side face sprite draws her eye; the back view is
-all hair, painted with strands falling from the crown (`paint_hair`), under the bow and band.
+If Impact is unavailable the build warns and reuses the two existing nameplate PNGs.
+To redraw them, install the font or set `ui.font` to a suitable font file.
 
-The template (esctemplate) is a cat. `leftover_frames.py` replaces what was still the cat's:
-the electric-shock x-ray head becomes the template's skull on an x-ray of her own hair and bow,
-the cat-ear and tail bones are emptied, and the icon becomes her head. `ghost_art.py` gives
-her ghost round eyes and her bow and drops the cat ghost's side tufts
-(source art: `tools/templates/ghost_parts`).
+The front head uses the original painting. The profile and rear views use two matching
+1774 × 887 sheets in `tools/concept/`. Keep the heads aligned in `turnaround.png` and
+`turnaround_hat.png` so equipping a hat removes the bow without shifting the face.
+The profile eye and cheek come from the animated face symbol.
+
+`hair_split.py` separates the long locks from the head so they swing behind the arms.
+The front pieces share the rear painting and overlap in the middle. This lets them
+cover the shirt from behind while the back head keeps a full layer of hair underneath.
+The profile uses its own moving lock. Each piece uses the idle animation transform
+to line up with its head at rest.
+
+The electric shock animation uses frame 3 of `headbase` and `headbase_hat`.
+`tools/concept/shock.png` holds the two X-ray drawings side by side. The left
+one has Isla's bow. The right one fits under a hat. Keep the sockets solid black
+and the teeth on the same baseline when editing either drawing.
+
+`ghost_art.py` keeps the template's floating silhouette, animated tail and dissolving
+wisps. It adds the purple bow and round eyes from the concept painting and keeps
+the expressive lids for angry, shy and hit poses. The avatar uses the resting pose.
 
 The template's face frames are a cat's (almond eyes, cat nose, fangs). `face_frames.py` keeps
 each expression's brows, lids and timing, but swaps in her round ringed eyes, nose stroke,
 hatched blush and smile from the painting; open mouths become a rounded mouth with a tongue,
-and grimaces a flat row of teeth. The head frames are 20px taller than the template's to fit the tips, and
-`make_isla_art.py` rewrites the `.scml` so each frame keeps its pivot on the same pixel.
+and grimaces a flat row of teeth. The head frames are 60px taller than the template's to fit the tips, and
+the shared sprite writer updates the `.scml` so each frame keeps its pivot on the same pixel.
 The autocompiler in Don't Starve Mod Tools will also rebuild everything from the PNGs and `.scml`,
 if you have it installed.
 
 ### Uploading to the Workshop
 
-Exclude `tools/`, `exported/`, `awesome-isla-concept.PNG` and any reference photos when uploading
+Exclude `character.json`, `tools/`, `exported/`, `awesome-isla-concept.PNG` and any reference photos when uploading
 to the Workshop.
 
 Based on the [Extended Sample Character](https://forums.kleientertainment.com/forums/topic/46849-tutorial-using-extended-sample-character-template/) template.

@@ -28,7 +28,7 @@ Now there is a new folder, `brave_bea`, with a copy of everything Isla has.
 cd brave_bea
 ```
 
-From now on, every command in this guide runs inside your character's folder.
+The remaining commands in this guide run inside your character's folder.
 
 ## Step 4: Rename the files
 
@@ -49,7 +49,18 @@ break them.) Type it on one line:
 grep -rlI -e awesome_isla -e AWESOME_ISLA -e awesome-isla . | xargs sed -i -e 's/awesome_isla/brave_bea/g' -e 's/AWESOME_ISLA/BRAVE_BEA/g' -e 's/awesome-isla/brave_bea/g'
 ```
 
-## Step 6: Put in your painting
+## Step 6: Set up your artwork
+
+Replace the contents of `character.json` with the following line. This tells the
+shared tools to use the sprites and UI PNGs in your folder. Leaving Isla's generator
+enabled would overwrite your work when you build.
+
+```json
+{"id": "brave_bea"}
+```
+
+You can leave out Isla's local `tools/` folder when using your own sprites.
+Keep the shared `tools/` at the repository root.
 
 1. Delete Isla's painting, `awesome-isla-concept.PNG`, from your folder.
 2. Copy your painting into your folder.
@@ -82,7 +93,8 @@ that file and change the name by hand.
 | `anim/` | The character's builds: their art, ready for the game. |
 | `images/`, `bigportraits/`, `modicon.*` | Pictures for the menus, the map and the **Mods** screen. |
 | `exported/` | The sprites (body-part pictures) the builds are made from. |
-| `tools/` | The art tools. |
+| `character.json` | Settings for the shared art tools. |
+| `tools/` | Optional artwork and Python code specific to this character. |
 | `install.sh` | Installs your character into the game. |
 | `README.md` | Instructions for players. You'll update it in guide 6. |
 

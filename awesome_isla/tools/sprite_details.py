@@ -14,10 +14,6 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 
-# Letters printed on the front of the shirt. Only letters drawn in GLYPHS below can be used;
-# "" gives a plain shirt.
-SHIRT_TEXT = "ISLA"
-
 # Letter strokes on a unit box (x right, y down) for the letters on the shirt.
 GLYPHS = {
     "I": [[(0.5, 0.0), (0.5, 1.0)], [(0.2, 0.0), (0.8, 0.0)], [(0.2, 1.0), (0.8, 1.0)]],
@@ -210,7 +206,7 @@ def folds(img, mask, color, n=3, seed=0, from_bottom=True):
 # --------------------------------------------------------------------------- #
 # per-part details
 # --------------------------------------------------------------------------- #
-def torso(img, idx, GREY, MAROON, MAROON_LT, LETTER):
+def torso(img, idx, GREY, MAROON, MAROON_LT, LETTER, shirt_text):
     """Tee front/back: GREY is the body colour, MAROON/MAROON_LT the yoke and stitching."""
     front = idx in (0, 1, 2, 3, 4, 5)
     img, m = flatten(img, GREY)
@@ -239,14 +235,14 @@ def torso(img, idx, GREY, MAROON, MAROON_LT, LETTER):
     lay.line([(x, y + 4.5) for x, y in collar_top], INK, 1.3)
     for (px, py) in collar_top[1:-1]:
         lay.line([(px, py), (px, py + 3.5)], darker(MAROON, 0.6), 0.8)
-    if front and SHIRT_TEXT:
+    if front and shirt_text:
         # the shirt text, hand-lettered in an arc across the chest (same glyphs as the portrait)
-        n = len(SHIRT_TEXT)
-        h = max(5.0, w * 0.17)
-        lw, gap = h * 0.62, h * 0.3
+        n = len(shirt_text)
+        h = max(5.0, w * 0.21)
+        lw, gap = h * 0.55, h * 0.29
         x = cx - (n * lw + (n - 1) * gap) / 2 + (2 if idx in (4, 5) else 0)
-        top = y0 + (y1 - y0) * 0.36
-        for i, ch in enumerate(SHIRT_TEXT):
+        top = y0 + (y1 - y0) * 0.32
+        for i, ch in enumerate(shirt_text):
             k = i - (n - 1) / 2
             y = top + k * k * h * 0.06
             for stroke in GLYPHS.get(ch, []):  # bold purple varsity letters, as in the concept art

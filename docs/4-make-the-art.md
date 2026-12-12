@@ -1,163 +1,117 @@
 # 4. Make the art
 
-Now you'll turn your painting into game art. The tools in your character's `tools/` folder
-do most of the work. You run them one at a time, and you look at what each one made.
-
-## How the game shows a character
-
-The game doesn't show your painting as one picture. It shows your character as about 20
-small **sprites**: a head, a face, a shirt, arms, hands, legs and feet. It moves and turns
-each sprite to make walking, chopping and talking. So the tools:
-
-1. cut your character out of the painting's background,
-2. make every sprite (the head and face from your painting, the body in your colors),
-3. pack all the sprites into a **build** file the game can read,
-4. make the menu pictures: portraits, icons and the name banner.
-
-> **Good to know:** these tools were made for Isla's painting. Your painting works best if
-> it looks like hers: facing you, arms down, a big round head, round eyes, one flat
-> background color. The head, face and hair come from your painting. The body uses the
-> game's standard shapes (a shirt, pants, shoes) in your colors.
-
-## Step 1: Install what the tools need
-
-You only do this once. In Git Bash, type:
+Run these commands from the top of the repository. If you just finished guide 3 inside
+`brave_bea/`, run `cd ..` first. Install the shared tools' dependencies once with Python 3.10 or newer.
 
 ```sh
-pip install pillow numpy
+python -m pip install -r tools/requirements.txt
 ```
 
-## Step 2: Cut your character out of the background
+## Choose how to supply the artwork
 
-In your character's folder, run:
+Every mod has a `character.json` next to `modmain.lua`. If you copied Isla, replace
+the entire configuration in the new folder before building. Her generator knows the
+exact shapes and positions in her original paintings and would overwrite your sprites.
 
-```sh
-python tools/cutout_concept.py
+If you already have finished sprite and menu PNGs, this is the complete configuration.
+
+```json
+{
+  "id": "brave_bea"
+}
 ```
 
-This makes `tools/concept/brave_bea_cutout.png`. Open it. You should see your character on
-a see-through (checkered) background.
+The ID must match the folder name. Use lowercase letters, digits and underscores,
+starting with a letter. The toolkit derives both build names, the atlas names and
+the texture names from this ID. You can add the optional sections below independently.
 
-**If parts are missing or extra background is left,** your background probably isn't one
-flat color, or the outline has a gap. Fix the painting and run the step again.
+## Draw the player and ghost sprites
 
-## Step 3: Choose your character's colors
+DST animates separate body parts. A portrait alone cannot tell the game how a
+character looks from behind, with a hat, or while blinking. Use the copied sprites
+as a guide for position and size. Replace each part with your own transparent PNG.
 
-The body sprites are colored with the colors at the top of `tools/make_isla_art.py`. Each
-color is three numbers: **red, green, blue**, from 0 to 255.
-
-```python
-TEE = (196, 182, 168)       # shirt
-PURPLE = (134, 56, 114)     # sleeves and the collar
-PURPLE_LT = (164, 86, 142)  # sleeve stitching (a lighter sleeve color)
-LETTER = (124, 50, 108)     # letters on the shirt
-LEGGING = (38, 32, 30)      # pants
-SHOE = (134, 56, 114)       # shoes
-SKIN = (241, 218, 188)      # hands
-```
-
-Change the numbers to match your painting. To find a color's numbers, open your painting
-in a paint program and use its color picker (the eyedropper). It shows red, green and blue.
-
-**Letters on the shirt:** near the top of `tools/sprite_details.py`:
-
-```python
-SHIRT_TEXT = "ISLA"
-```
-
-Use `""` for a plain shirt. The tools can only draw the letters I, S, L and A right now.
-
-## Step 4: Make the sprites
-
-```sh
-python tools/make_isla_art.py tools/templates/esctemplate_parts exported/brave_bea
-```
-
-This takes a minute. Then open the folders in `exported/brave_bea/` and look:
-
-- `headbase/headbase-0.png`: the head from the front. It should have no face, because the
-  face is a separate sprite. `headbase-1.png` is the head from the side (facing right, with
-  an ear), and `headbase-2.png` is the back of the head (all hair).
-- `face/`: 33 faces. Each is an **expression**: happy, scared, talking, blinking, and more.
-  They use the eyes, nose, blush and mouth from your painting.
-- `torso/`, `arm_upper/`, `leg/`, `foot/`: the body, in your colors.
-- `exported/ghost_brave_bea_build/`: your character's ghost, with round eyes and your
-  character's bow (if the painting has a purple bow).
-
-## Step 5: Build the art for the game
-
-These commands pack the sprites into the build files in `anim/`. Run them one at a time:
-
-```sh
-cd tools
-python build_anim.py ../exported/brave_bea ../exported/brave_bea/brave_bea.scml brave_bea ../anim/brave_bea.zip templates/player_anim.bin
-python build_anim.py ../exported/ghost_brave_bea_build ../exported/ghost_brave_bea_build/ghost_brave_bea_build.scml ghost_brave_bea_build ../anim/ghost_brave_bea_build.zip templates/ghost_anim.bin
-python verify_build.py ../anim/brave_bea.zip ../exported/brave_bea
-cd ..
-```
-
-The last command checks the build. It draws every sprite back out of the build and
-compares it with the sprite you made. The last line it prints shows the biggest difference
-it found. Small numbers are fine. A few lines about `cheeks` are normal too.
-
-> **Important:** the third word after `build_anim.py` (here `brave_bea`) must be your
-> folder name. That name goes inside the build. If it's wrong, your character will be
-> invisible in the game.
-
-## Step 6: Make the menu pictures
-
-These are the big portrait, the small face pictures, the map icon, the mod icon and the
-name banner. First, set the words for the name banner near the top of
-`tools/make_isla_ui.py`:
-
-```python
-NAME_PLATE = ["BRAVE", "BEA"]
-```
-
-Each word in quotes is one line on the banner. Use one or two lines.
-
-Then run:
-
-```sh
-python tools/make_isla_ui.py .
-```
-
-Look at `bigportraits/brave_bea.png`, `images/avatars/avatar_brave_bea.png` and
-`modicon.png`.
-
-**If the small pictures show the wrong part of your character,** change the boxes near the
-top of `tools/make_isla_ui.py`. Each box is four numbers: left, top, right and bottom
-edge, in pixels of `tools/concept/brave_bea_cutout.png`:
-
-```python
-FACE_BOX = (60, 170, 660, 900)    # head and face: avatars, map icon, mod icon
-UPPER_BOX = (0, 0, 719, 980)      # head to shoulders: save slot picture
-BOW_BOX = (120, 0, 680, 360)      # the top of the head: ghost picture
-```
-
-Open the cutout in a paint program. Point at a spot, and the program shows its pixel
-position (x is left-right, y is up-down). Then run the step again.
-
-## When the art doesn't come out right
-
-Every step can be run again. Change one thing, run the step again, and look.
-
-| Problem | What to try |
+| Folder inside the mod | Artwork |
 | --- | --- |
-| The cutout is missing parts | Make the background one flat color, and close any gaps in the outline. |
-| The face has extra marks, or a feature is missing | Make the eyes, nose and mouth clear dark marks on the skin, with nothing covering them. The two biggest marks must be the eyes. |
-| The body is the wrong color | Change the colors in step 3, then run steps 4 and 5 again. |
-| The character is invisible in the game | The name in step 5 must be your folder name. Run step 5 again. |
+| `exported/brave_bea/` | Player sprites and `brave_bea.scml` |
+| `exported/ghost_brave_bea_build/` | Ghost sprites and `ghost_brave_bea_build.scml` |
 
-The art tools are long Python programs. Their settings are at the top of each file, with
-notes that explain them. If your painting is very different from Isla's (a long dress, a
-big hat, a tail), the tools may need bigger changes. Ask someone who knows Python to help.
+Start with `headbase/`, `headbase_hat/`, `face/` and the moving hair pieces.
+Check the shirt, hands, shoes, shock poses and inventory icon too. Draw the ghost
+body and expressions in the ghost folder. Preserve intentionally empty frames.
 
-## Check your work
+The SCML file records how each part attaches to the animation. Keep each PNG at its
+listed size or update the dimensions and pivot in SCML. Each path should look like
+`face/face-0.png`. The folder gives the symbol name and the numeric suffix gives the
+frame number. Store sketches and previews outside the two exports, since the verifier
+checks every PNG in them.
 
-- [ ] `tools/concept/brave_bea_cutout.png` shows your whole character, with no background.
-- [ ] The faces in `exported/brave_bea/face/` look like your painting.
-- [ ] `anim/brave_bea.zip` and `anim/ghost_brave_bea_build.zip` were just made.
-- [ ] The portrait, avatar and mod icon show your character.
+## Generate the menu artwork
+
+For a painting on a flat background, you can ask the toolkit to remove the background
+and make the portraits, icons and nameplates. Put your painted ghost on a transparent
+background in `tools/concept/ghost.png` inside the mod. Use this configuration in place
+of the minimal one.
+
+```json
+{
+  "id": "brave_bea",
+  "cutout": {
+    "source": "brave_bea-concept.PNG",
+    "output": "tools/concept/figure.png"
+  },
+  "ui": {
+    "figure": "tools/concept/figure.png",
+    "ghost": "tools/concept/ghost.png",
+    "portrait_frame": "@shared/templates/bigportrait_frame.png",
+    "modicon_frame": "@shared/templates/modicon_frame.png",
+    "name_lines": ["BRAVE", "BEA"],
+    "font": "impact.ttf"
+  }
+}
+```
+
+Paths start in the character folder. `@shared/` refers to the repository's `tools/`.
+For an already transparent figure, omit `cutout` and point `ui.figure` to that PNG.
+To check the background removal on its own, run this command.
+
+```sh
+python tools/cutout_concept.py brave_bea/brave_bea-concept.PNG brave_bea/tools/concept/figure.png
+```
+
+Optional `head_box` and `ghost_box` values in `ui` crop icons to the head. Each takes
+four pixel coordinates in the resulting image, in left, top, right, bottom order.
+Measure them on your own images. For example, `[0, 0, 500, 600]` takes a 500 by 600
+rectangle starting at the top left.
+
+Choose an installed font by filename or give a path to a local font. For hand-drawn
+nameplates, omit `font` and supply `images/names_brave_bea.png` and
+`images/names_gold_brave_bea.png`. Choose one or two lines of text. The optional
+`grey_paper` and `gold_paper` settings accept RGB arrays. If you leave out the entire
+`ui` section, supply all twelve PNGs in the layout of the copied mod, including
+`modicon.png`. The toolkit compiles them without redrawing them.
+
+## Build and verify
+
+```sh
+python tools/build.py brave_bea
+python tools/verify.py brave_bea
+```
+
+The build works in a temporary copy. It checks both animation archives and all UI
+textures before publishing changed files. Verification alone compares the checked-in
+sprite and UI PNGs against the compiled files, including atlas names and animation
+banks. It does not run a character's generator. Run the build after changing settings
+or source paintings.
+
+Use `--all` instead of a character ID to process every top-level folder with a
+`character.json`. A failed character is reported by name. Other characters still run.
+To work on a mod outside this repository, pass its full directory path.
+
+## Optional custom sprite generator
+
+For artwork that needs its own processing, see [the shared toolkit](../tools/README.md)
+and [Isla's configuration](../awesome_isla/character.json). The shared tools can also
+use custom player and ghost animation banks.
 
 Next: [5. Test your character](5-test-your-character.md)

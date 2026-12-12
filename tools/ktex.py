@@ -124,8 +124,13 @@ def _encode_dxt5(img):
 def read_tex(path):
     """Return the top mip as a PIL RGBA image (top row first)."""
     with open(path, "rb") as f:
-        data = f.read()
-    assert data[:4] == b"KTEX", path
+        return decode_tex(f.read())
+
+
+def decode_tex(data):
+    """Decode a KTEX payload directly from a game archive."""
+    if data[:4] != b"KTEX":
+        raise ValueError("Invalid KTEX signature")
     bits = struct.unpack_from("<I", data, 4)[0]
     pf = (bits >> 4) & 31
     nmips = (bits >> 13) & 31
@@ -135,6 +140,8 @@ def read_tex(path):
         w, h, pitch, size = struct.unpack_from("<HHHI", data, off)
         mips.append((w, h, size))
         off += 10
+    if not mips or off + sum(level[2] for level in mips) > len(data):
+        raise ValueError("Missing or truncated KTEX mip data")
     w, h, size = mips[0]
     raw = data[off: off + size]
     if pf == PF_DXT5:

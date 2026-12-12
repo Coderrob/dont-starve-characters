@@ -45,12 +45,24 @@ local function KeepSane(inst)
   if sanity == nil or inst:HasTag("playerghost") then
     return
   end
-  if sanity.IsLunacyMode ~= nil and sanity:IsLunacyMode() then
+  if sanity:IsLunacyMode() or inst._isla_refilling then
     return
   end
-  if sanity:GetPercent() < 1 then
-    sanity:SetPercent(1, false)
+  -- GetPercent can stay at zero under induced insanity. DoDelta also fires
+  -- sanitydelta at the penalty cap, even when the value cannot increase.
+  local missing = sanity:GetMaxWithPenalty() - sanity.current
+  if missing > 0 then
+    inst._isla_refilling = true
+    sanity:DoDelta(missing, false)
+    inst._isla_refilling = nil
   end
+end
+
+local function UpdateSanityMode(inst)
+  local sanity = inst.components.sanity
+  local immune = not sanity:IsLunacyMode()
+  sanity:SetNegativeAuraImmunity(immune, "awesome_isla")
+  sanity:SetLightDrainImmune(immune, "awesome_isla")
 end
 
 -- Enemies can't hurt her: any health loss caused by another entity
@@ -113,9 +125,6 @@ end
 
 -- When loading or spawning the character
 local function onload(inst)
-  inst:ListenForEvent("ms_respawnedfromghost", onbecamehuman)
-  inst:ListenForEvent("ms_becameghost", onbecameghost)
-
   if inst:HasTag("playerghost") then
     onbecameghost(inst)
   else
@@ -149,15 +158,8 @@ local master_postinit = function(inst)
   inst:ListenForEvent("hungerdelta", KeepFull)
 
   -- No sanity drain
-  local sanity = inst.components.sanity
-  sanity.night_drain_mult = 0
-  sanity.neg_aura_mult = 0
-  if sanity.SetNegativeAuraImmunity ~= nil then
-    sanity:SetNegativeAuraImmunity(true)
-  end
-  if sanity.SetLightDrainImmune ~= nil then
-    sanity:SetLightDrainImmune(true)
-  end
+  UpdateSanityMode(inst)
+  inst:ListenForEvent("sanitymodechanged", UpdateSanityMode)
   inst:ListenForEvent("sanitydelta", KeepSane)
 
   -- No damage from enemies
@@ -165,6 +167,8 @@ local master_postinit = function(inst)
   inst.components.health.redirect = BlockEnemyDamage
   inst:ListenForEvent("attacked", OnAttacked)
 
+  inst:ListenForEvent("ms_respawnedfromghost", onbecamehuman)
+  inst:ListenForEvent("ms_becameghost", onbecameghost)
   inst.OnLoad = onload
   inst.OnNewSpawn = onload
 end

@@ -19,7 +19,7 @@ character mod will have:
 - **Don't Starve Together** on Steam, on a Windows computer.
 - **Git for Windows**, from <https://git-scm.com>. It comes with **Git Bash**, a window where
   you type commands. Every command in these guides is typed into Git Bash.
-- **Python 3**, from <https://www.python.org>. When you install it, tick the box that says
+- **Python 3.10 or newer**, from <https://www.python.org>. When you install it, tick the box that says
   **Add Python to PATH**. The art tools are Python programs.
 - **A text editor** for code, like Visual Studio Code (free). Notepad works too.
 - **A drawing or painting of your character.** You can paint it yourself, on paper or on a
