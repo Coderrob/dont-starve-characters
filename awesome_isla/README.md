@@ -138,9 +138,10 @@ cover the shirt from behind while the back head keeps a full layer of hair under
 The profile uses its own moving lock. Each piece uses the idle animation transform
 to line up with its head at rest.
 
-The template (esctemplate) is a cat. `leftover_frames.py` replaces what was still the cat's:
-the electric-shock x-ray head becomes the template's skull on an x-ray of her own hair and bow,
-the cat-ear and tail bones are emptied, and the icon becomes her head.
+The electric shock animation uses frame 3 of `headbase` and `headbase_hat`.
+`tools/concept/shock.png` holds the two X-ray drawings side by side. The left
+one has Isla's bow. The right one fits under a hat. Keep the sockets solid black
+and the teeth on the same baseline when editing either drawing.
 
 `ghost_art.py` keeps the template's floating silhouette, animated tail and dissolving
 wisps. It adds the purple bow and round eyes from the concept painting and keeps

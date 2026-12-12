@@ -45,7 +45,7 @@ def build_faces(parts, face_scale):
 
 
 def move_long_hair(parts):
-    """Split out moving locks behind the body after creating the full shock silhouette."""
+    """Split out moving locks behind the body for the normal head poses."""
     frames = sorted({f for f, _, _, _ in hair_split.PIECES})
     heads = {i: parts.image("headbase", i) for i in frames}
     pivots = {i: parts.pivot("headbase", i) for i in frames}
