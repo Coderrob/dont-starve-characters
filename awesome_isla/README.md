@@ -115,7 +115,9 @@ All of her art comes from the concept painting `awesome-isla-concept.PNG`.
 python tools/cutout_concept.py
 
 # 1. sprites: the head is cut from the concept with a blank face (tools/concept_head.py),
-#    the body parts are the template's, recoloured and detailed to match the concept
+#    every face expression gets her own eyes, nose, blush and mouth (tools/face_frames.py,
+#    features from tools/concept_face.py), her long hair moves behind the body
+#    (tools/hair_split.py), and the body parts are the template's, recoloured and detailed
 python tools/make_isla_art.py tools/templates/esctemplate_parts exported/awesome_isla
 
 # 2. compile the anim builds (build.bin + DXT5 atlases)
@@ -131,7 +133,14 @@ python tools/make_isla_ui.py .
 
 In game the head is drawn over the arms, so `concept_head.py` splices her hair to shoulder
 length (the hair down to the jaw, then the concept's own pointed tips); the portraits keep the
-full length. The head frames are 20px taller than the template's to fit the tips, and
+full length. `hair_split.py` then moves the hair below her ears out of the head and into the
+`hairpigtails` pieces, which the game draws behind her body and arms, and sways when she moves.
+Each piece uses the game's own head-to-pigtail transform, so at rest it lines up exactly.
+
+The template's face frames are a cat's (almond eyes, cat nose, fangs). `face_frames.py` keeps
+each expression's brows, lids and timing, but swaps in her round ringed eyes, nose stroke,
+hatched blush and smile from the painting; open mouths become a rounded mouth with a tongue,
+and grimaces a flat row of teeth. The head frames are 20px taller than the template's to fit the tips, and
 `make_isla_art.py` rewrites the `.scml` so each frame keeps its pivot on the same pixel.
 The autocompiler in Don't Starve Mod Tools will also rebuild everything from the PNGs and `.scml`,
 if you have it installed.

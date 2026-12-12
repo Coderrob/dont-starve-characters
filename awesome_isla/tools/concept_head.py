@@ -208,11 +208,16 @@ def compose(rgb, alpha, sx, ox, oy, s):
     return out
 
 
+def placement(fbox):
+    """Scale and offset that put the painting's face on the front head frame:
+    head pixel = painting pixel * s + (ox, oy)."""
+    s = (FACE_FRONT[2] - FACE_FRONT[0]) / (fbox[2] - fbox[0])
+    return s, FACE_FRONT[0] - fbox[0] * s, FACE_FRONT[1] - fbox[1] * s
+
+
 def frames():
     rgb, alpha, face, ears, purple, fbox = load()
-    s = (FACE_FRONT[2] - FACE_FRONT[0]) / (fbox[2] - fbox[0])
-    ox = FACE_FRONT[0] - fbox[0] * s
-    oy = FACE_FRONT[1] - fbox[1] * s
+    s, ox, oy = placement(fbox)
     hair = hair_texture(rgb, alpha, alpha.shape)
     # roll the texture so a tile seam isn't centred on the face
     hair = np.roll(hair, (fbox[0] + fbox[2]) // 2 - 20, axis=1)

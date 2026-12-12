@@ -20,6 +20,8 @@ from PIL import Image, ImageDraw, ImageFilter
 
 import sprite_details as sd
 import concept_head
+import hair_split
+import face_frames
 
 SS = 4  # supersampling for anti-aliased hand-drawn shapes
 
@@ -154,46 +156,6 @@ def clip_to(img, mask_img):
 
 
 # --------------------------------------------------------------------------- #
-# face: keep DST eyes, swap the cat nose/mouth for a little girl's mouth
-# --------------------------------------------------------------------------- #
-SIMPLE_SMILE = {0, 1, 2, 3, 8, 11, 17, 19}
-SMALL_FLAT = {22, 24, 28, 29, 30, 31}
-
-
-NOSE_BOX = (93, 127, 108, 141)  # where the template's cat nose sits on front faces
-SIDE_OR_BLANK = {4, 5, 6, 7, 14}
-KEEP_NOSE_AREA = {23, 32}  # nose merges into the big open mouth
-
-
-def face(img, idx):
-    img = img.convert("RGBA")
-    if idx in SIDE_OR_BLANK:
-        return img
-    a = np.asarray(img).copy()
-    x0, y0, x1, y1 = NOSE_BOX
-    cx = (x0 + x1) / 2
-    if idx in SIMPLE_SMILE or idx in SMALL_FLAT:
-        a[y0:172, int(cx - 42):int(cx + 42), 3] = 0  # whole cat muzzle
-    elif idx not in KEEP_NOSE_AREA:
-        reg = a[y0:y1 - 2, x0:x1]
-        dark = reg[:, :, :3].max(2) < 110
-        reg[dark, 3] = 0
-    out = Image.fromarray(a, "RGBA")
-    c = Canvas(img.size)
-    my = y0 + 10
-    if idx in SIMPLE_SMILE:
-        c.taper(bezier((cx - 14, my - 2), (cx, my + 9), (cx + 14, my - 2), n=16), INK, 3.2)
-        c.line([(cx - 16, my - 4), (cx - 13, my)], INK, 1.6)
-        c.line([(cx + 16, my - 4), (cx + 13, my)], INK, 1.6)
-    elif idx == 31:
-        c.shape(ellipse_pts(cx, my + 2, 5, 6, n=20), (90, 20, 30), width=2.5)
-    elif idx in SMALL_FLAT:
-        c.taper(bezier((cx - 10, my + 2), (cx, my - 2), (cx + 10, my + 3), n=12), INK, 2.6)
-    out.alpha_composite(c.result())
-    return out
-
-
-# --------------------------------------------------------------------------- #
 # clothes
 # --------------------------------------------------------------------------- #
 YELLOW = (242, 200, 76)
@@ -222,13 +184,23 @@ def load_pivots(src):
 FACE_SCALE = 1.16  # concept eyes span ~122px at sprite scale, the template's ~105px
 
 
-def scale_about(img, pivot, k):
-    """Scale a frame's content by k around its pivot, keeping the canvas size."""
-    w, h = img.size
-    big = img.resize((round(w * k), round(h * k)), Image.LANCZOS)
-    out = Image.new("RGBA", (w, h))
-    out.alpha_composite(big, (0, 0), (round(pivot[0] * k - pivot[0]), round(pivot[1] * k - pivot[1])))
-    return out
+def build_faces(src, dst, pivots):
+    """Every face expression, with her own eyes, nose, blush and mouth (face_frames.py).
+    Her features are placed through the same mapping that put her painted head on the
+    head frame, then from head to face with the game's own offset."""
+    _, _, _, _, _, fbox = concept_head.load()
+    s, ox, oy = concept_head.placement(fbox)
+    scml = open(os.path.join(dst, os.path.basename(dst.rstrip("/\\")) + ".scml"), encoding="utf-8").read()
+    w, h, px, py = re.search(SCML_ENTRY % re.escape("headbase/headbase-0.png"), scml).groups()
+    head_pivot = (float(px) * int(w), (1 - float(py)) * int(h))
+    t0 = face_frames.FACE_TO_HEAD[0]
+
+    def place(x, y):  # painting pixel -> frame 0 face-local
+        return x * s + ox - head_pivot[0] - t0[0], y * s + oy - head_pivot[1] - t0[1]
+
+    template0 = Image.open(os.path.join(src, "face", "face-0.png")).convert("RGBA")
+    builder = face_frames.FaceBuilder(place, s, FACE_SCALE, template0, pivots["face/face-0.png"])
+    recolor_all(src, dst, "face", lambda im, i: builder.build(i, im, pivots["face/face-%d.png" % i]))
 
 
 def write_scml(src, dst):
@@ -246,6 +218,41 @@ def write_scml(src, dst):
 
     scml = re.sub(r'name="([^"]+)" width="(\d+)" height="(\d+)" pivot_x="([^"]+)" pivot_y="([^"]+)"', fix, scml)
     with open(os.path.join(dst, os.path.basename(dst.rstrip("/\\")) + ".scml"), "w", encoding="utf-8") as f:
+        f.write(scml)
+
+
+SCML_ENTRY = r'name="%s" width="(\d+)" height="(\d+)" pivot_x="([^"]+)" pivot_y="([^"]+)"'
+
+
+def move_long_hair(dst):
+    """Move the hair hanging below her ears from the head into the pigtail pieces, which
+    the game draws behind her body and arms (see hair_split.py). The head frames worn
+    under hats lose the same hair, and the .scml gets each piece's size and pivot."""
+    scml_path = os.path.join(dst, os.path.basename(dst.rstrip("/\\")) + ".scml")
+    scml = open(scml_path, encoding="utf-8").read()
+
+    def pivot_of(name):
+        w, h, px, py = re.search(SCML_ENTRY % re.escape(name), scml).groups()
+        return float(px) * int(w), (1 - float(py)) * int(h)
+
+    def path(folder, i):
+        return os.path.join(dst, folder, "%s-%d.png" % (folder, i))
+
+    frames = sorted({f for f, _, _, _ in hair_split.PIECES})
+    heads = {i: Image.open(path("headbase", i)).convert("RGBA") for i in frames}
+    pivots = {i: pivot_of("headbase/headbase-%d.png" % i) for i in frames}
+    heads, pieces, masks = hair_split.split(heads, pivots)
+    for i in frames:
+        heads[i].save(path("headbase", i))
+        hat = Image.open(path("headbase_hat", i)).convert("RGBA")
+        hair_split.cut_from_head(hat, masks[i]).save(path("headbase_hat", i))
+    for i, (img, (px, py)) in pieces.items():
+        img.save(path("hairpigtails", i))
+        name = "hairpigtails/hairpigtails-%d.png" % i
+        entry = 'name="%s" width="%d" height="%d" pivot_x="%.6f" pivot_y="%.6f"' % (
+            name, img.width, img.height, px / img.width, 1 - py / img.height)
+        scml = re.sub(SCML_ENTRY % re.escape(name), entry.replace("\\", "\\\\"), scml)
+    with open(scml_path, "w", encoding="utf-8") as f:
         f.write(scml)
 
 
@@ -267,7 +274,7 @@ def main(src, dst):
         p = os.path.join(src, folder)
         if os.path.isdir(p):
             shutil.copytree(p, os.path.join(dst, folder), dirs_exist_ok=True,
-                            ignore=shutil.ignore_patterns("*.txt"))
+                            ignore=shutil.ignore_patterns("*.txt", "Texture template.png"))
 
     # head: cut from the concept art (tools/concept_head.py) with a blank face, since
     # the animated "face" symbol supplies the eyes and mouth. The bow lives in
@@ -282,8 +289,8 @@ def main(src, dst):
     recolor_all(src, dst, "hair", lambda im, i: im if i == 3 else blank(im.size))
     recolor_all(src, dst, "hair_hat", lambda im, i: im if i == 3 else blank(im.size))
     recolor_all(src, dst, "hairpigtails", lambda im, i: im if i >= 3 else blank(im.size))
-    # the concept's eyes are bigger than the template's: grow every expression about its pivot
-    recolor_all(src, dst, "face", lambda im, i: scale_about(face(im, i), pivots["face/face-%d.png" % i], FACE_SCALE))
+    # her own eyes, nose, blush and mouth on every expression
+    build_faces(src, dst, pivots)
     recolor_all(src, dst, "cheeks", lambda im, i: blush(im))
     recolor_all(src, dst, "tail", lambda im, i: blank(im.size))
     # body: recolour the template shapes, then the detail pass (seams, stitching, cuffs, shading...)
@@ -304,6 +311,8 @@ def main(src, dst):
     recolor_all(src, dst, "leg", lambda im, i: im if i >= 9 else
                 sd.leg(recolor(im, (255, 255, 255), LEGGING, 70), i, LEGGING))
     recolor_all(src, dst, "foot", lambda im, i: sd.foot(recolor(im, (255, 255, 255), SHOE, 70), i, SHOE))
+    # long hair goes behind the body and arms (after the pigtail frames were blanked above)
+    move_long_hair(dst)
 
 
 if __name__ == "__main__":
