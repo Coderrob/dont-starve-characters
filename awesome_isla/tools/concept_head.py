@@ -259,8 +259,8 @@ def side_profile(fbox):
     x0, y0, x1, y1 = fbox
     W, H = x1 - x0, y1 - y0
     f = lambda u, v: (x0 + u * W, y0 + v * H)
-    front = [f(0.62, 0.06), f(0.79, 0.17), f(0.86, 0.33), f(0.875, 0.50), f(0.915, 0.62),
-             f(0.875, 0.68), f(0.87, 0.78), f(0.83, 0.90), f(0.74, 0.985), f(0.60, 1.0)]
+    front = [f(0.62, 0.06), f(0.79, 0.17), f(0.86, 0.33), f(0.87, 0.48), f(0.91, 0.56), f(0.96, 0.62),
+             f(0.89, 0.67), f(0.875, 0.73), f(0.88, 0.80), f(0.85, 0.90), f(0.76, 0.985), f(0.60, 1.0)]
     back = [f(0.42, 0.97), f(0.24, 0.86), f(0.12, 0.70), f(0.10, 0.45), f(0.20, 0.20), f(0.38, 0.07)]
     return front + back
 
@@ -313,6 +313,10 @@ def side_view(rgb, alpha, purple, fbox):
     d.ellipse([ear_c[0] - ex, ear_c[1] - ey, ear_c[0] + ex, ear_c[1] + ey], fill=255)
     ear = np.asarray(ear) > 127
     r[ear] = SKIN * 0.97
+    inner = np.zeros_like(ear)
+    yy0, xx0 = np.mgrid[0:h, 0:w]
+    inner |= ((xx0 - ear_c[0] + ex * 0.05) / (ex * 0.5)) ** 2 + ((yy0 - ear_c[1]) / (ey * 0.6)) ** 2 <= 1
+    r[inner & ear] = SKIN * np.array([0.90, 0.80, 0.78])   # the shadowed inside of the ear
     rim = ear & ~(np.asarray(_mask(ear).filter(ImageFilter.MinFilter(11))) > 127)
     r[rim] = INK
     img = Image.fromarray(np.clip(r, 0, 255).astype(np.uint8))
@@ -322,9 +326,18 @@ def side_view(rgb, alpha, purple, fbox):
     # ink where the hair meets the face
     edge = skin & ~(np.asarray(_mask(skin).filter(ImageFilter.MinFilter(11))) > 127) & _grow(hair_region, 2)
     r[edge] = INK
-    # the bow and the top of the band stay as painted
-    keep_band = _grow(purple, 10) & (alpha > 0) & (yy < y0 - 0.02 * H) & (a > 0)
+    # her mouth: a small smile just behind the front of the face, under the nose
+    img = Image.fromarray(np.clip(r, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    d.line([(x0 + 0.74 * W, y0 + 0.80 * H), (x0 + 0.79 * W, y0 + 0.825 * H), (x0 + 0.86 * W, y0 + 0.80 * H)],
+           fill=tuple(INK), width=7, joint="curve")
+    d.line([(x0 + 0.735 * W, y0 + 0.785 * H), (x0 + 0.745 * W, y0 + 0.81 * H)], fill=tuple(INK), width=5)
+    r = np.asarray(img).astype(np.float32).copy()
+    # the whole bow and the top of the band stay as painted (the round head-top cut must not
+    # clip the bow's loops)
+    keep_band = _grow(purple, 10) & (alpha > 127) & (yy < y0 - 0.02 * H)
     r[keep_band] = rgb[keep_band]
+    a = np.where(keep_band, alpha, a)
     r, a = outline(r, a)
     hair_o = hair.copy()
     hair_o[skin | ear] = r[skin | ear]

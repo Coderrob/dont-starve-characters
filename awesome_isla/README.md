@@ -140,10 +140,13 @@ full length. `hair_split.py` then moves the hair below her ears out of the head 
 Each piece uses the game's own head-to-pigtail transform, so at rest it lines up exactly.
 The pieces also carry hair from well above the cut, hidden behind the head, and the head's
 hair ends in pointed tips over them, so they stay joined when the hair swings.
+From behind, the game draws her body in front of her head and only the two front pieces in
+front of the body, so those pieces also carry the back view's hair out to the middle of her
+back (hidden behind her body when she faces you).
 
 The side and back views are drawn, not copied from the front (`concept_head.py`): the side
-view is a profile facing right (forehead, small nose, chin, an ear on the hairline, hair over
-the top and down the back), placed where the side face sprite draws her eye; the back view is
+view is a profile facing right (forehead, nose, a small smile, chin, an ear on the hairline, the
+whole bow, hair over the top and down the back), placed where the side face sprite draws her eye; the back view is
 all hair, painted with strands falling from the crown (`paint_hair`), under the bow and band.
 
 The template (esctemplate) is a cat. `leftover_frames.py` replaces what was still the cat's:
