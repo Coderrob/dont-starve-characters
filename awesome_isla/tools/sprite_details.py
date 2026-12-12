@@ -14,7 +14,11 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 
-# Letter strokes on a unit box (x right, y down) for the ISLA on her shirt.
+# Letters printed on the front of the shirt. Only letters drawn in GLYPHS below can be used;
+# "" gives a plain shirt.
+SHIRT_TEXT = "ISLA"
+
+# Letter strokes on a unit box (x right, y down) for the letters on the shirt.
 GLYPHS = {
     "I": [[(0.5, 0.0), (0.5, 1.0)], [(0.2, 0.0), (0.8, 0.0)], [(0.2, 1.0), (0.8, 1.0)]],
     "S": [[(0.95, 0.18), (0.75, 0.02), (0.4, 0.0), (0.12, 0.12), (0.08, 0.32), (0.3, 0.47),
@@ -235,16 +239,17 @@ def torso(img, idx, GREY, MAROON, MAROON_LT, LETTER):
     lay.line([(x, y + 4.5) for x, y in collar_top], INK, 1.3)
     for (px, py) in collar_top[1:-1]:
         lay.line([(px, py), (px, py + 3.5)], darker(MAROON, 0.6), 0.8)
-    if front:
-        # "ISLA" hand-lettered across the chest (same glyphs as the portrait)
+    if front and SHIRT_TEXT:
+        # the shirt text, hand-lettered in an arc across the chest (same glyphs as the portrait)
+        n = len(SHIRT_TEXT)
         h = max(5.0, w * 0.17)
         lw, gap = h * 0.62, h * 0.3
-        x = cx - (4 * lw + 3 * gap) / 2 + (2 if idx in (4, 5) else 0)
+        x = cx - (n * lw + (n - 1) * gap) / 2 + (2 if idx in (4, 5) else 0)
         top = y0 + (y1 - y0) * 0.36
-        for i, ch in enumerate("ISLA"):
-            k = i - 1.5
+        for i, ch in enumerate(SHIRT_TEXT):
+            k = i - (n - 1) / 2
             y = top + k * k * h * 0.06
-            for stroke in GLYPHS[ch]:  # bold purple varsity letters, as in the concept art
+            for stroke in GLYPHS.get(ch, []):  # bold purple varsity letters, as in the concept art
                 pts = [(x + px * lw, y + py * h) for px, py in stroke]
                 lay.line(pts, LETTER, max(1.4, h * 0.26))
             x += lw + gap

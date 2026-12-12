@@ -75,6 +75,12 @@ the character when you start a world. Copy only the character's folder, not this
 
 ## Adding a new character
 
+**New to making characters?** Follow the step-by-step guides in [`docs/`](docs/README.md).
+They cover planning a character, copying one to start from, the code, the art tools,
+testing and sharing.
+
+The short version, for people who've done it before:
+
 1. Make a new folder at the top of this repository, named after the character
    (lowercase, with `_` instead of spaces, like `awesome_isla`).
 2. Put the whole mod in it: `modinfo.lua`, `modmain.lua`, `scripts/`, `anim/`, `images/`,
