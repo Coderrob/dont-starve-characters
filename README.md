@@ -36,6 +36,9 @@ Useful options (run `./install.sh --help` for all of them):
 
 If a character is already installed, the script asks first and backs up the old copy.
 
+Each character folder has its own copy of `install.sh` too. Run it from inside that folder to
+install just that character. This works even if you only downloaded that one folder.
+
 ### By hand
 
 Open the character's folder above. Its README has a step-by-step guide. In short: copy that one
@@ -49,7 +52,10 @@ the character when you start a world. Copy only the character's folder, not this
 2. Put the whole mod in it: `modinfo.lua`, `modmain.lua`, `scripts/`, `anim/`, `images/`,
    `bigportraits/` and the mod icon.
 3. Give it a `README.md` with a step-by-step setup guide, like the one in `awesome_isla/`.
-4. Add a row for the character to the table above.
+4. Copy the top-level `install.sh` into it. It's the same file; it notices it's inside a
+   character folder and installs only that character. When you change `install.sh`, copy it
+   to every character folder again so they stay the same.
+5. Add a row for the character to the table above.
 
 `install.sh` finds character folders by themselves (any top-level folder with `modinfo.lua` and
 `modmain.lua`), so a new character needs no changes to the script.

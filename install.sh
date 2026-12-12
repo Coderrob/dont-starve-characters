@@ -2,6 +2,11 @@
 #
 # install.sh: install the character mods in this repository into Don't Starve Together.
 #
+# The same file works in two places:
+#   - At the top of the repository, it installs any of the characters in it.
+#   - Inside one character's folder (next to its modinfo.lua), it installs only that
+#     character, so a character folder can be shared and installed on its own.
+#
 # Finding the game, in order (the first strategy that works wins):
 #   1. --game-dir PATH, if you give one.
 #   2. Default places: find Steam (Windows registry, then Steam's usual folders), read Steam's
@@ -581,13 +586,32 @@ locate_mods_folder() {
 #   Succeeds if DIR is a character mod (it has modinfo.lua and modmain.lua).
 is_character_dir() { [ -f "$1/modinfo.lua" ] && [ -f "$1/modmain.lua" ]; }
 
-# discover_characters
-#   Prints the name of every character folder in this repository.
-discover_characters() {
+# install_mode
+#   Prints "character" when this script sits inside a character's folder, else "repository".
+install_mode() { is_character_dir "$SCRIPT_DIR" && echo character || echo repository; }
+
+# characters_root
+#   Prints the folder that holds the character folders: the repository, or (in a character's
+#   own folder) the folder around it.
+characters_root() { [ "$MODE" = character ] && dirname "$SCRIPT_DIR" || printf '%s\n' "$SCRIPT_DIR"; }
+
+# discover_characters_repository / discover_characters_character
+#   Print the characters this script can install: every character folder in the repository,
+#   or just the one this script is in.
+discover_characters_repository() {
     local dir
     for dir in "$SCRIPT_DIR"/*/; do is_character_dir "$dir" && basename "$dir"; done
     return 0
 }
+discover_characters_character() { basename "$SCRIPT_DIR"; }
+
+# discover_characters
+#   Prints the name of every character this script can install.
+discover_characters() { "discover_characters_$MODE"; }
+
+# character_dir NAME
+#   Prints the folder of character NAME.
+character_dir() { printf '%s/%s\n' "$CHARACTERS_ROOT" "$1"; }
 
 # modinfo_value DIR KEY
 #   Prints the quoted value of KEY in DIR/modinfo.lua.
@@ -600,8 +624,8 @@ modinfo_value() {
 modinfo_has() { grep -qE "^[[:space:]]*$2[[:space:]]*=" "$1/modinfo.lua"; }
 
 # is_character_name NAME
-#   Succeeds if NAME is a plain folder name (no slashes) of a character in this repository.
-is_character_name() { [[ $1 != */* ]] && is_character_dir "$SCRIPT_DIR/$1"; }
+#   Succeeds if NAME is one of the characters this script can install.
+is_character_name() { discover_characters | grep -qxF -- "$1"; }
 
 # require_character NAME
 #   Prints NAME (without a trailing slash) if it is a character folder in this repository;
@@ -666,7 +690,7 @@ selected_characters() {
     [ -n "$REQUESTED_CHARACTERS" ] && { printf '%s\n' "$REQUESTED_CHARACTERS" | map_lines require_character; return; }
     local all
     all="$(discover_characters)"
-    [ -n "$all" ] || die "No character folders found in $SCRIPT_DIR (each needs modinfo.lua and modmain.lua)."
+    [ -n "$all" ] || die "No character folders found in $CHARACTERS_ROOT (each needs modinfo.lua and modmain.lua)."
     pick_characters "$all"
 }
 
@@ -696,8 +720,10 @@ missing_file() { [ -f "$1/$2" ] || printf 'missing file %s\n' "$2"; }
 # character_problems NAME
 #   Prints one line per problem with a character folder (nothing if it's complete).
 character_problems() {
-    missing_modinfo_fields "$SCRIPT_DIR/$1"
-    asset_paths "$SCRIPT_DIR/$1" | non_empty_lines | map_lines missing_file "$SCRIPT_DIR/$1"
+    local dir
+    dir="$(character_dir "$1")"
+    missing_modinfo_fields "$dir"
+    asset_paths "$dir" | non_empty_lines | map_lines missing_file "$dir"
 }
 
 # report_character NAME
@@ -705,7 +731,7 @@ character_problems() {
 report_character() {
     local problems
     problems="$(character_problems "$1")"
-    [ -z "$problems" ] && log_ok "$1 ($(modinfo_value "$SCRIPT_DIR/$1" name)) is complete" && return 0
+    [ -z "$problems" ] && log_ok "$1 ($(modinfo_value "$(character_dir "$1")" name)) is complete" && return 0
     printf '%s\n' "$problems" | map_lines log_warn "$1:"
     printf '%s\n' "$1"
 }
@@ -806,7 +832,7 @@ copy_character() {
 install_character() {
     [ "$DRY_RUN" = 1 ] && { log_info "(dry run) would install $2 -> $1/$2"; return 0; }
     ready_to_install "$1/$2" "$2" || return 0
-    copy_character "$SCRIPT_DIR/$2" "$1/$2" "$2"
+    copy_character "$(character_dir "$2")" "$1/$2" "$2"
 }
 
 # next_steps
@@ -862,10 +888,12 @@ readonly DST_APPID=322330
 readonly GAME_PROGRAMS=(bin64/dontstarve_steam_x64.exe bin64/dontstarve_steam_x64
                         bin/dontstarve_steam.exe bin/dontstarve_steam)
 # Files that are for making a mod, not playing it. Left out unless --full is given.
-readonly DEV_ONLY=(tools exported .git .gitignore __pycache__ '*.md' '*concept*')
+readonly DEV_ONLY=(tools exported install.sh .git .gitignore .gitattributes __pycache__ '*.md' '*concept*')
 readonly GAME_STRATEGIES=(mods_from_argument mods_from_defaults mods_from_search mods_from_prompt)
 
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly MODE="$(install_mode)"
+readonly CHARACTERS_ROOT="$(characters_root)"
 readonly PLATFORM="$(platform_name "$(uname -s)" "$(cat /proc/version 2>/dev/null)")"
 readonly HAVE_TTY="$(tty_flag)"
 readonly BOLD="$(ansi 1)" GREEN="$(ansi 32)" YELLOW="$(ansi 33)" RED="$(ansi 31)" RESET="$(ansi 0)"
