@@ -8,6 +8,16 @@ headband, a grey raglan tee with purple sleeves and ISLA on the front, black leg
 You need Don't Starve Together on Steam. The steps below are for a Windows computer.
 It takes about 5 minutes.
 
+### The easy way (if you have Git Bash)
+
+1. Open **Git Bash** in this folder. (In the folder, right-click an empty spot and pick
+   **Open Git Bash here**.)
+2. Type `./install.sh` and press Enter.
+3. It finds the game, checks Isla, and copies her in. Answer its questions if it asks any.
+4. Then do **Part 2** and **Part 3** below.
+
+If that doesn't work, use Parts 1 to 3 instead.
+
 ### Part 1: Put Isla in the game's mods folder
 
 1. Open **Steam**.

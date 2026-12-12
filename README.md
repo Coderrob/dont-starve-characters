@@ -8,11 +8,42 @@ Custom characters for Don't Starve Together. Each folder is one complete charact
 
 ## How to play as one of these characters
 
-1. Open the character's folder above. Its README has the full step-by-step guide.
-2. In short: copy that one folder into your game's `mods` folder, turn the mod on in the
-   game's **Mods** screen, and pick the character when you start a world.
+### The easy way: the install script
 
-Copy only the character's folder, not this whole repository.
+1. Download or clone this repository.
+2. Open a terminal in it. On Windows, use **Git Bash** (it comes with Git for Windows).
+3. Run:
+
+   ```sh
+   ./install.sh
+   ```
+
+4. It finds the game for you. It checks Steam's usual places first. If the game isn't there,
+   it searches your drives and asks before using what it finds. If that fails, it asks you
+   to type the game folder.
+5. It checks each character is complete, then copies it into the game's `mods` folder.
+   Only the files the game needs are copied.
+6. Start the game, click **Mods**, turn the character on, and click **Apply**.
+
+Useful options (run `./install.sh --help` for all of them):
+
+| Option | What it does |
+| --- | --- |
+| `--character awesome_isla` | Install just this character |
+| `--game-dir PATH` | Use this game folder instead of looking for one |
+| `--dry-run` | Show what would happen without changing anything |
+| `--yes` | Answer yes to questions, like replacing an older install |
+
+If a character is already installed, the script asks first and backs up the old copy.
+
+Each character folder has its own copy of `install.sh` too. Run it from inside that folder to
+install just that character. This works even if you only downloaded that one folder.
+
+### By hand
+
+Open the character's folder above. Its README has a step-by-step guide. In short: copy that one
+folder into your game's `mods` folder, turn the mod on in the game's **Mods** screen, and pick
+the character when you start a world. Copy only the character's folder, not this whole repository.
 
 ## Adding a new character
 
@@ -21,7 +52,13 @@ Copy only the character's folder, not this whole repository.
 2. Put the whole mod in it: `modinfo.lua`, `modmain.lua`, `scripts/`, `anim/`, `images/`,
    `bigportraits/` and the mod icon.
 3. Give it a `README.md` with a step-by-step setup guide, like the one in `awesome_isla/`.
-4. Add a row for the character to the table above.
+4. Copy the top-level `install.sh` into it. It's the same file; it notices it's inside a
+   character folder and installs only that character. When you change `install.sh`, copy it
+   to every character folder again so they stay the same.
+5. Add a row for the character to the table above.
+
+`install.sh` finds character folders by themselves (any top-level folder with `modinfo.lua` and
+`modmain.lua`), so a new character needs no changes to the script.
 
 Compiled animations (`<character>/anim/*.zip`) are meant to be committed; the `.gitignore`
 lets them through. Keep reference photos and other private source images out of this
