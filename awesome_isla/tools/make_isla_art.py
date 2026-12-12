@@ -245,7 +245,7 @@ def move_long_hair(dst):
     pivots = {i: pivot_of("headbase/headbase-%d.png" % i) for i in frames}
     back = Image.open(path("headbase", 2)).convert("RGBA")
     heads, pieces, masks = hair_split.split(heads, pivots, back)
-    for i in frames:
+    for i in sorted(heads):
         heads[i].save(path("headbase", i))
         hat = Image.open(path("headbase_hat", i)).convert("RGBA")
         hair_split.cut_from_head(hat, masks[i]).save(path("headbase_hat", i))
