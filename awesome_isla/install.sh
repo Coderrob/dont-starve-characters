@@ -1350,7 +1350,7 @@ readonly DST_APPID=322330
 readonly GAME_PROGRAMS=(bin64/dontstarve_steam_x64.exe bin64/dontstarve_steam_x64
                         bin/dontstarve_steam.exe bin/dontstarve_steam)
 # Files that are for making a mod, not playing it. Left out unless --full is given.
-readonly DEV_ONLY=(tools exported install.sh .git .gitignore .gitattributes __pycache__ '*.md' '*concept*')
+readonly DEV_ONLY=(tools exported character.json install.sh .git .gitignore .gitattributes __pycache__ '*.md' '*concept*')
 readonly GAME_STRATEGIES=(mods_from_argument mods_from_defaults mods_from_search mods_from_prompt)
 readonly REQUIRED_COMMANDS=(awk sed grep tar cmp find cut wc tr date mkdir cp mv rm)
 

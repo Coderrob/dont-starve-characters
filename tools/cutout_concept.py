@@ -1,23 +1,22 @@
-"""Cut the Awesome Isla concept art out of its flat grey background.
+"""Cut a character painting out of a uniform background.
 
-    python tools/cutout_concept.py [concept.png] [out.png]
+    python tools/cutout_concept.py concept.png out.png
 
 The concept has a uniform background and a closed ink outline, so the background
 is flood-filled from the image border, plus any enclosed pockets of pure
 background colour (between the legs, under the arms). The edge is feathered and
 the grey fringe is un-mixed so the figure sits cleanly on any colour.
 """
-import os
-import sys
+import argparse
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
 
 def cutout(src):
-    im = Image.open(src).convert("RGB")
+    with Image.open(src) as original:
+        im = original.convert("RGB")
     a = np.asarray(im).astype(np.int32)
     h, w, _ = a.shape
     border = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
@@ -67,10 +66,20 @@ def cutout(src):
     return img.crop(img.getbbox())
 
 
-if __name__ == "__main__":
-    src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "awesome-isla-concept.PNG")
-    dst = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "tools", "concept", "awesome_isla_cutout.png")
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
+def save_cutout(src, dst):
+    dst = Path(dst)
+    if Path(src).resolve() == dst.resolve():
+        raise ValueError("The cutout needs a separate output file")
+    dst.parent.mkdir(parents=True, exist_ok=True)
     img = cutout(src)
+    if not img.width or not img.height:
+        raise ValueError(f"No foreground detected in {src}")
     img.save(dst)
-    print("wrote", dst, img.size)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    save_cutout(args.source, args.output)

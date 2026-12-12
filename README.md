@@ -1,6 +1,6 @@
 # Don't Starve Together characters
 
-Custom characters for Don't Starve Together. Each folder is one complete character mod.
+Custom characters for Don't Starve Together. Each character folder is a complete mod.
 
 | Character | Folder | Who they are |
 | --- | --- | --- |
@@ -73,6 +73,23 @@ Open the character's folder above. Its README has a step-by-step guide. In short
 folder into your game's `mods` folder, turn the mod on in the game's **Mods** screen, and pick
 the character when you start a world. Copy only the character's folder, not this whole repository.
 
+## Building character assets
+
+The [shared toolkit](tools/README.md) reads each mod's `character.json`. It builds
+both animation archives and compiles the menu artwork. Players can skip this step.
+For development, use Python 3.10+ from the repository root.
+
+```sh
+python -m pip install -r tools/requirements.txt
+python tools/build.py awesome_isla
+python tools/verify.py awesome_isla
+python -m unittest discover -s tests
+```
+
+Use `--all` in place of the character name for all configured mods. The
+[art guide](docs/4-make-the-art.md) covers ready-made sprites, portrait generation
+and custom character artwork.
+
 ## Adding a new character
 
 **New to making characters?** Follow the step-by-step guides in [`docs/`](docs/README.md).
@@ -84,7 +101,8 @@ The short version, for people who've done it before:
 1. Make a new folder at the top of this repository, named after the character
    (lowercase, with `_` instead of spaces, like `awesome_isla`).
 2. Put the whole mod in it: `modinfo.lua`, `modmain.lua`, `scripts/`, `anim/`, `images/`,
-   `bigportraits/` and the mod icon.
+   `bigportraits/` and the mod icon. Add `character.json` and the source artwork
+   under `exported/` to include it in shared builds.
 3. Give it a `README.md` with a step-by-step setup guide, like the one in `awesome_isla/`.
 4. Copy the top-level `install.sh` into it. It's the same file; it notices it's inside a
    character folder and installs only that character. When you change `install.sh`, copy it

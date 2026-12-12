@@ -1,0 +1,36 @@
+{
+  "id": "awesome_isla",
+  "cutout": {
+    "source": "awesome-isla-concept.PNG",
+    "output": "tools/concept/awesome_isla_cutout.png"
+  },
+  "art": {
+    "generator": "make_isla_art",
+    "template": "@shared/templates/esctemplate_parts",
+    "ghost_template": "@shared/templates/ghost_parts",
+    "shirt_text": "ISLA",
+    "face_scale": 1.16,
+    "palette": {
+      "skin": [241, 218, 188],
+      "blush": [240, 140, 150],
+      "shirt": [196, 182, 168],
+      "sleeves": [119, 59, 103],
+      "stitching": [149, 80, 131],
+      "letters": [91, 45, 79],
+      "leggings": [24, 19, 18],
+      "shoes": [119, 59, 103]
+    }
+  },
+  "ui": {
+    "figure": "tools/concept/awesome_isla_cutout.png",
+    "head_box": [0, 0, 719, 980],
+    "ghost": "tools/concept/ghost_portrait.png",
+    "portrait_frame": "@shared/templates/bigportrait_frame.png",
+    "modicon_frame": "@shared/templates/modicon_frame.png",
+    "name_lines": ["AWESOME", "ISLA"],
+    "font": "impact.ttf",
+    "reuse_nameplates_if_font_missing": true,
+    "grey_paper": [110, 110, 110],
+    "gold_paper": [226, 190, 120]
+  }
+}

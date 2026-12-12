@@ -10,7 +10,14 @@ def kleihash(s):
 
 
 def read_build(path):
-    d = open(path, "rb").read()
+    with open(path, "rb") as f:
+        return decode_build(f.read())
+
+
+def decode_build(d):
+    """Read a build.bin payload directly from a game archive."""
+    if d[:4] != b"BILD":
+        raise ValueError("Invalid BILD signature")
     o = [4]
 
     def u32():
@@ -25,8 +32,10 @@ def read_build(path):
         return s
 
     ver = u32()
+    if ver != 6:
+        raise ValueError(f"Unsupported BILD version {ver}")
     nsym = u32()
-    u32()
+    nframes = u32()
     name = st()
     atlases = [st() for _ in range(u32())]
     syms = []
@@ -40,6 +49,8 @@ def read_build(path):
             o[0] += 32
             frames.append(dict(num=fn, dur=dur, x=x, y=y, w=w, h=hh, ai=ai, ac=ac))
         syms.append([h, frames])
+    if sum(len(frames) for _, frames in syms) != nframes:
+        raise ValueError("BILD frame count mismatch")
     nv = u32()
     verts = [struct.unpack_from("<6f", d, o[0] + 24 * i) for i in range(nv)]
     o[0] += 24 * nv
@@ -94,4 +105,5 @@ def write_build(path, name, atlases, symbols):
     for sname, _ in symbols:
         u32(kleihash(sname))
         st(sname)
-    open(path, "wb").write(bytes(out))
+    with open(path, "wb") as f:
+        f.write(out)
