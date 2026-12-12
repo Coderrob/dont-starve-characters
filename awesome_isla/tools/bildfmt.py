@@ -54,7 +54,13 @@ def read_build(path):
 
 def write_build(path, name, atlases, symbols):
     """symbols: list of (symname, [frame dicts with num,dur,x,y,w,h,verts]) where
-    verts is a list of (x,y,z,u,v,w) tuples."""
+    verts is a list of (x,y,z,u,v,w) tuples.
+
+    Symbols are written sorted by their hash and frames by their number, the way Klei's
+    own compiler writes them: the game looks symbols up assuming that order, and draws
+    nothing for a symbol it can't find (missing heads, bodies, ...)."""
+    symbols = sorted(((s, sorted(f, key=lambda fr: fr["num"])) for s, f in symbols),
+                     key=lambda sym: kleihash(sym[0]))
     out = bytearray(b"BILD")
     nframes = sum(len(f) for _, f in symbols)
 
