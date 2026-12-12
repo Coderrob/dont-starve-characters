@@ -33,6 +33,12 @@ Useful options (run `./install.sh --help` for all of them):
 | `--game-dir PATH` | Use this game folder instead of looking for one |
 | `--dry-run` | Show what would happen without changing anything |
 | `--yes` | Answer yes to questions, like replacing an older install |
+| `--verbose` | Also show each check and command |
+| `--log-file PATH` | Keep a timestamped record of everything it did |
+
+Every message says which step it comes from, like `[steam]` or `[install]`. Errors say what
+went wrong, where, and how to fix it, and the run ends with a summary of what happened to each
+character. Exit codes: 0 done, 1 something wasn't installed, 2 bad options.
 
 If a character is already installed, the script asks first and backs up the old copy.
 
@@ -56,6 +62,13 @@ the character when you start a world. Copy only the character's folder, not this
    character folder and installs only that character. When you change `install.sh`, copy it
    to every character folder again so they stay the same.
 5. Add a row for the character to the table above.
+
+Run the installer's tests after changing `install.sh` (they use fake game folders, never the
+real game):
+
+```sh
+bash tests/install_test.sh
+```
 
 `install.sh` finds character folders by themselves (any top-level folder with `modinfo.lua` and
 `modmain.lua`), so a new character needs no changes to the script.
