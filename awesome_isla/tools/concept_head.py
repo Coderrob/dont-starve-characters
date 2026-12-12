@@ -216,22 +216,37 @@ def _smooth(pts, n=12):
 
 
 def _fill_below_chin(alpha, fbox):
-    """Back view: hair also hangs down the middle, where the chin and neck were."""
+    """Back view: hair also hangs down the middle, where the chin and neck were, ending
+    in pointed tips of different sizes like the painting's hair ends.
+
+    `alpha` is the front head after splice(), so the hair is already shoulder length: the
+    bottom edge runs from the left hair's ends to the right hair's ends."""
     out = alpha.copy()
     h, w = alpha.shape
+    solid = alpha > 127
+    cols = np.nonzero(solid.any(0))[0]
+    x0, x1 = cols.min(), cols.max()
+    bottoms = np.array([np.nonzero(solid[:, x])[0].max() if solid[:, x].any() else 0 for x in range(w)])
+    left = bottoms[x0:x0 + (x1 - x0) // 4].max()
+    right = bottoms[x1 - (x1 - x0) // 4:x1 + 1].max()
     rng = np.random.default_rng(7)
-    rows = np.nonzero(alpha.max(1) > 0)[0]
-    bottom = rows.max()
-    teeth = np.repeat(rng.uniform(0, 1, w // 22 + 2), 22)[:w]
-    saw = (np.abs(((np.arange(w) % 22) - 11) / 11.0)) * 45 * (0.6 + 0.4 * teeth)
-    for y in range(fbox[1], bottom + 1):
-        cols = np.nonzero(alpha[y] > 0)[0]
-        if len(cols) < 2:
-            continue
-        x0, x1 = cols.min(), cols.max()
-        xs = np.arange(x0, x1 + 1)
-        ok = y < bottom - saw[xs]
-        out[y, xs[ok]] = 255
+    edge = np.zeros(w)
+    x = x0
+    while x <= x1:                                   # one pointed tip at a time
+        tw = int(rng.integers(45, 85))
+        depth = rng.uniform(60, 120)
+        t = (np.arange(tw) + 0.5) / tw
+        seg = depth * (1 - np.abs(2 * t - 1)) ** 0.8
+        edge[x:x + tw] = seg[:len(edge[x:x + tw])]
+        x += tw
+    for xx in range(x0, x1 + 1):
+        f = (xx - x0) / max(1, x1 - x0)
+        base = left * (1 - f) + right * f - 110     # tips hang below this line
+        bottom = base + edge[xx]
+        top = np.nonzero(solid[:, xx])[0]
+        start = top.min() if len(top) else fbox[1]
+        start = max(start, fbox[1])
+        out[start:int(bottom) + 1, xx] = 255
     return out
 
 
@@ -247,8 +262,8 @@ def back_view(rgb, alpha, purple, fbox):
     r = hair.copy()
     keep_band = _grow(purple, 10) & (alpha > 0)
     r[keep_band] = rgb[keep_band]
-    r, a = outline(r, a.astype(np.float32))
-    hair_o, _ = outline(hair.copy(), a.copy())
+    r, a = outline(r, a.astype(np.float32), width=7)
+    hair_o, _ = outline(hair.copy(), a.copy(), width=7)
     return r, a, hair_o
 
 
@@ -335,7 +350,8 @@ def side_view(rgb, alpha, purple, fbox):
     r = np.asarray(img).astype(np.float32).copy()
     # the whole bow and the top of the band stay as painted (the round head-top cut must not
     # clip the bow's loops)
-    keep_band = _grow(purple, 10) & (alpha > 127) & (yy < y0 - 0.02 * H)
+    dark = rgb.max(2) < 90             # the bow's own ink outline, not the front hair around it
+    keep_band = (purple | (_grow(purple, 10) & dark)) & (alpha > 127) & (yy < y0 - 0.02 * H)
     r[keep_band] = rgb[keep_band]
     a = np.where(keep_band, alpha, a)
     r, a = outline(r, a)
@@ -398,12 +414,14 @@ def frames():
     r, a, hair_for_hat[1] = side_view(rgb, alpha, purple, fbox)
     face_skin_side = _poly_mask(alpha.shape, _smooth(side_profile(fbox)))
     out[1] = (r, a)
-    r, a, hair_for_hat[2] = back_view(rgb, alpha, purple, fbox)
+    sr, sa = splice(rgb.copy(), alpha.copy(), fbox[3])
+    r, a, hair_for_hat[2] = back_view(sr, sa, purple, fbox)
     out[2] = (r, a)
 
     result = {}
     for i, (r, a) in out.items():
-        r, a = splice(r, a, fbox[3])
+        if i != 2:                     # the back view is made from the spliced front head
+            r, a = splice(r, a, fbox[3])
         sx = SIDE_SQUEEZE if i == 1 else 1.0
         if i == 1:
             cx = (fbox[0] + fbox[2]) / 2 * s * sx

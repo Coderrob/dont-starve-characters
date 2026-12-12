@@ -31,7 +31,7 @@ PIECES = [
 CUT_Y = 238        # head-image row just below the ears, where the hanging hair starts
 OVERLAP = 64       # rows above the cut copied into the piece, hidden behind the head; the
                    # pieces swing and slide by up to ~40px, so this keeps them joined
-FADE = 30          # the top rows of the overlap fade in, so its top edge never shows
+FADE = 48          # the top rows of the overlap fade in, so its top edge never shows
 TIP_W, TIP_LEN = 9, 16   # the head's hair ends in pointed tips over the piece, not a straight cut
 FACE_GROW = 5      # pixels the skin mask is grown by, to keep the face's ink outline
 
@@ -110,7 +110,8 @@ def warp_to_pigtail(piece, head_pivot, rest):
     return Image.fromarray(arr, "RGBA"), pivot
 
 
-CENTRE_OVERLAP = 10   # the two front pieces reach this far past the middle, so they meet
+CENTRE_OVERLAP = 22   # the two front pieces reach this far past the middle, fading out
+EDGE_TRIM = 5         # px trimmed off the hidden strip above the cut (the head's outline)
 
 
 def back_fill(back, side, pivot_x, mask):
@@ -131,9 +132,54 @@ def back_fill(back, side, pivot_x, mask):
     return fill
 
 
+def _grow(mask, px):
+    img = Image.fromarray((mask * 255).astype(np.uint8))
+    return np.asarray(img.filter(ImageFilter.MaxFilter(px * 2 + 1))) > 127
+
+
+def _shrink(mask, px):
+    img = Image.fromarray((mask * 255).astype(np.uint8))
+    return np.asarray(img.filter(ImageFilter.MinFilter(px * 2 + 1))) > 127
+
+
+def _purple(arr):
+    r, g, b = (arr[:, :, i].astype(int) for i in range(3))
+    return (r - g > 40) & (b - g > 25)
+
+
+def front_piece(head, back, side, pivot_x, mask):
+    """A front piece: her hanging hair, widened to the middle of her back.
+
+    The piece is painted from the back view's hair (one painting, so no outlines or hair
+    ends of the front painting show inside it when seen from behind), with its outline
+    and pointed tips around the outside. Also:
+      * bits of the headband are left out (the head shows the band where it belongs);
+      * above the cut, the outline around the edge of the head isn't carried along;
+      * the edge past the middle fades out over the other piece, so the seam is soft."""
+    fill = back_fill(back, side, pivot_x, mask)
+    arr = np.asarray(head).copy()
+    b = np.asarray(back)
+    use = (mask | fill) & (b[:, :, 3] > 0)
+    arr[use] = b[use]
+    keep = (mask | fill) & ~_grow(_purple(arr) & (arr[:, :, 3] > 0), 7)   # the band and its outline
+    rows = np.arange(arr.shape[0])[:, None]
+    above = rows < CUT_Y
+    keep = np.where(above, _shrink(keep, EDGE_TRIM), keep)
+    cols = np.arange(arr.shape[1])[None, :]
+    past = (cols - pivot_x) if side == "left" else (pivot_x - cols)
+    soft = np.clip(1 - past / CENTRE_OVERLAP, 0, 1)
+    arr[:, :, 3] = (arr[:, :, 3] * soft).astype(np.uint8)
+    return Image.fromarray(arr, "RGBA"), keep
+
+
 def split(heads, head_pivots, back=None):
-    """heads: {frame: image} of headbase; head_pivots: {frame: (px, py)} in pixels; back:
-    the back-view head (frame 2), whose hair widens the front pieces to the middle.
+    """heads: {frame: image} of headbase (frames 0 and 1); head_pivots: {frame: (px, py)}
+    in pixels (frames 0 and 1); back: the back-view head (frame 2, same layout as frame 0).
+
+    From behind, the game draws the two front pieces in front of everything and the head
+    behind her body, so the front pieces carry the back view's hair below the cut (widened
+    to the middle). The back head keeps its own hair too: when an action swings the pieces
+    far (chopping does), hair shows under them instead of a gap.
 
     Returns (new heads, {pigtail frame: (image, pivot)}, {frame: removal mask}); apply the
     same masks to headbase_hat so the hair isn't drawn twice under a hat."""
@@ -141,17 +187,14 @@ def split(heads, head_pivots, back=None):
     pieces, masks = {}, {}
     for head_frame, pig_frame, side, rest in PIECES:
         head = heads[head_frame]
-        mask = hair_below_ears(head, side, head_pivots[head_frame][0])
-        src = head
+        pivot_x = head_pivots[head_frame][0]
+        mask = hair_below_ears(head, side, pivot_x)
         if back is not None and side in ("left", "right"):
-            fill = back_fill(back, side, head_pivots[head_frame][0], mask)
-            arr = np.asarray(head).copy()
-            arr[fill] = np.asarray(back)[fill]
-            src = Image.fromarray(arr, "RGBA")
-            piece_mask = mask | fill
+            src, keep = front_piece(head, back, side, pivot_x, mask)
         else:
-            piece_mask = mask
-        pieces[pig_frame] = warp_to_pigtail(piece_image(src, piece_mask), head_pivots[head_frame], rest)
+            src, keep = head, mask
+            keep = np.where(np.arange(keep.shape[0])[:, None] < CUT_Y, _shrink(keep, EDGE_TRIM), keep)
+        pieces[pig_frame] = warp_to_pigtail(piece_image(src, keep), head_pivots[head_frame], rest)
         masks[head_frame] = masks.get(head_frame, np.zeros_like(mask)) | mask
         heads[head_frame] = cut_from_head(head, mask)
     return heads, pieces, masks
