@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from ktex import write_tex
 
 CHAR = "awesome_isla"
+NAME_PLATE = ["AWESOME", "ISLA"]  # the name banner's words, one line each (one or two lines)
 GOLD_PAPER = (226, 190, 120)
 GREY_PAPER = (110, 110, 110)
 
@@ -127,7 +128,7 @@ def main(root):
         return os.path.join(root, *parts)
 
     # the concept art, cut out of its background by tools/cutout_concept.py
-    fig = Image.open(p("tools", "concept", "awesome_isla_cutout.png")).convert("RGBA")
+    fig = Image.open(p("tools", "concept", CHAR + "_cutout.png")).convert("RGBA")
     face_crop = fig.crop(FACE_BOX)
 
     frame = Image.open(p("tools", "templates", "bigportrait_frame.png")).convert("RGBA")
@@ -155,8 +156,8 @@ def main(root):
     mod.alpha_composite(fit(face_crop, (104, 104)), (12, 12))
     mod.save(p("modicon.png"))
 
-    name_plate(["AWESOME", "ISLA"], GREY_PAPER, 1).save(p("images", "names_" + CHAR + ".png"))
-    name_plate(["AWESOME", "ISLA"], GOLD_PAPER, 2).save(p("images", "names_gold_" + CHAR + ".png"))
+    name_plate(NAME_PLATE, GREY_PAPER, 1).save(p("images", "names_" + CHAR + ".png"))
+    name_plate(NAME_PLATE, GOLD_PAPER, 2).save(p("images", "names_gold_" + CHAR + ".png"))
 
     jobs = [
         (p("bigportraits", CHAR + ".png"), None),
