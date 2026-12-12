@@ -7,8 +7,9 @@ head itself must have a blank face, sitting where the template expects it:
     blush) are filled with smoothly interpolated, lightly textured skin;
   * everything below the chin that belongs to the body (neck, shirt, arms, hands)
     is removed, keeping the long hair that hangs beside it;
-  * back view: face and ears are replaced with hair; side view: the head is
-    narrowed and the back half of the face becomes hair behind a new hairline;
+  * back view: all hair, with strands flowing from the crown (paint_hair);
+    side view: a profile face facing right, with an ear, hair over the top and down
+    the back (side_view). The side face sprite draws the eye where the profile expects;
   * hat versions drop the bow and band (a hat covers the top of the head).
 The result is scaled so the blank face matches the old head's face box, which is
 what the template face/eye frames are drawn for.
@@ -136,41 +137,199 @@ def load():
     return rgb, alpha, filled, ears, purple & solid, fbox
 
 
-def hair_texture(rgb, alpha, shape):
-    """Hair texture with its own ink strands: a real patch of the concept's hanging hair,
-    tiled across (alternately mirrored so the seams don't show) and stretched down."""
-    h, w = alpha.shape
-    brown = (rgb[..., 0] - rgb[..., 1] > 28) & (rgb[..., 0] - rgb[..., 2] > 35) & (alpha > 200)
-    band = slice(int(h * 0.60), int(h * 0.78))
-    good = np.array([brown[band, x].mean() > 0.55 for x in range(w // 2)])
-    # longest run of good columns on the left side
-    best, cur, start = (0, 0), 0, 0
-    for x, g in enumerate(good):
-        if g:
-            if cur == 0:
-                start = x
-            cur += 1
-            if cur > best[1] - best[0]:
-                best = (start, x + 1)
+# hair colours, from the painting's hair (shadow, middle, light) and its darkest strands
+HAIR_SHADOW = np.array([112, 68, 37])
+HAIR_MID = np.array([150, 100, 56])
+HAIR_LIGHT = np.array([184, 128, 76])
+HAIR_LINE = np.array([88, 50, 26])
+
+
+def paint_hair(region, crown, seed, strands=260):
+    """Paint hair over `region` (painting-sized mask) as the painting draws it: brown,
+    darker towards the edges, with strands that flow out of the crown and fall down.
+    Returns an RGB array the size of the painting (only `region` is meaningful)."""
+    h, w = region.shape
+    m = Image.fromarray((region * 255).astype(np.uint8))
+    depth = np.asarray(m.filter(ImageFilter.GaussianBlur(28))).astype(np.float32) / 255
+    depth = np.clip((depth - 0.35) / 0.5, 0, 1)[..., None]
+    base = HAIR_SHADOW + (HAIR_MID - HAIR_SHADOW) * depth
+    base = base * _texture((h, w), 0.08, seed + 1, scale=6)[..., None]
+    img = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8), "RGB")
+    draw = ImageDraw.Draw(img)
+    rng = np.random.default_rng(seed)
+    inside = _grow(region, 6)
+    cx, cy = crown
+    for k in range(strands):
+        ang = rng.uniform(-0.15, np.pi + 0.15)           # 0 = right, pi/2 = straight down
+        r0 = rng.uniform(0, 50)
+        x, y = cx + r0 * np.cos(ang), cy + r0 * np.sin(ang)
+        dx, dy = np.cos(ang), np.sin(ang)
+        pts = [(x, y)]
+        for _ in range(400):
+            dy += 0.035                                  # hair falls: bend towards straight down
+            dx += rng.normal(0, 0.02)
+            n = np.hypot(dx, dy)
+            dx, dy = dx / n, dy / n
+            x, y = x + dx * 7, y + dy * 7
+            if not (0 <= x < w and 0 <= y < h) or not inside[int(y), int(x)]:
+                break
+            pts.append((x, y))
+        if len(pts) < 4:
+            continue
+        kind = rng.random()
+        if kind < 0.55:
+            draw.line(pts, fill=tuple(HAIR_LINE), width=int(rng.integers(3, 6)), joint="curve")
+        elif kind < 0.85:
+            draw.line(pts, fill=tuple(HAIR_LIGHT), width=int(rng.integers(2, 5)), joint="curve")
         else:
-            cur = 0
-    patch = rgb[band, best[0]:best[1]]
-    patch = np.asarray(Image.fromarray(patch.astype(np.uint8)).resize((patch.shape[1], shape[0]), Image.BICUBIC))
-    tiles = []
-    k = 0
-    while sum(t.shape[1] for t in tiles) < shape[1]:
-        tiles.append(patch if k % 2 == 0 else patch[:, ::-1])
-        k += 1
-    return np.concatenate(tiles, axis=1)[:, :shape[1]].astype(np.float32)
+            draw.line(pts, fill=tuple(INK), width=4, joint="curve")
+    return np.asarray(img).astype(np.float32)
 
 
-def _ink_edge(rgb, region, alpha, width=6):
-    """Ink line along the edge where region meets transparency or the rest of the head."""
-    inside = region & (alpha > 0)
-    shrunk = np.asarray(_mask(inside).filter(ImageFilter.MinFilter(width * 2 + 1))) > 127
-    edge = inside & ~shrunk
-    rgb[edge] = INK
-    return rgb
+def outline(rgb, alpha, width=10):
+    """Ink along the outside edge of the shape, like the painting's thick outline."""
+    solid = alpha > 127
+    alpha[~solid] = 0                  # faint leftovers would otherwise become ink lines
+    shrunk = np.asarray(_mask(solid).filter(ImageFilter.MinFilter(width * 2 + 1))) > 127
+    rgb[solid & ~shrunk] = INK
+    alpha[solid & ~shrunk] = 255
+    return rgb, alpha
+
+
+def _poly_mask(shape, pts):
+    m = Image.new("L", (shape[1], shape[0]))
+    ImageDraw.Draw(m).polygon([tuple(map(float, p)) for p in pts], fill=255)
+    return np.asarray(m) > 127
+
+
+def _smooth(pts, n=12):
+    """Catmull-Rom curve through the points (closed)."""
+    p = np.array(pts, dtype=np.float32)
+    out = []
+    for i in range(len(p)):
+        p0, p1, p2, p3 = p[i - 1], p[i], p[(i + 1) % len(p)], p[(i + 2) % len(p)]
+        for t in np.linspace(0, 1, n, endpoint=False):
+            t2, t3 = t * t, t * t * t
+            out.append(0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2
+                              + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+    return out
+
+
+def _fill_below_chin(alpha, fbox):
+    """Back view: hair also hangs down the middle, where the chin and neck were."""
+    out = alpha.copy()
+    h, w = alpha.shape
+    rng = np.random.default_rng(7)
+    rows = np.nonzero(alpha.max(1) > 0)[0]
+    bottom = rows.max()
+    teeth = np.repeat(rng.uniform(0, 1, w // 22 + 2), 22)[:w]
+    saw = (np.abs(((np.arange(w) % 22) - 11) / 11.0)) * 45 * (0.6 + 0.4 * teeth)
+    for y in range(fbox[1], bottom + 1):
+        cols = np.nonzero(alpha[y] > 0)[0]
+        if len(cols) < 2:
+            continue
+        x0, x1 = cols.min(), cols.max()
+        xs = np.arange(x0, x1 + 1)
+        ok = y < bottom - saw[xs]
+        out[y, xs[ok]] = 255
+    return out
+
+
+def back_view(rgb, alpha, purple, fbox):
+    """The back of her head: all hair (strands from the crown under the bow), the bow
+    and band on top, and her thick outline. Returns (rgb, alpha, hair-only rgb)."""
+    a = _fill_below_chin(alpha, fbox)
+    region = a > 0
+    cx = (fbox[0] + fbox[2]) / 2
+    top = np.nonzero(region[:, int(cx)] & ~purple[:, int(cx)])[0]
+    crown = (cx, top.min() + 40 if len(top) else fbox[1])
+    hair = paint_hair(region, crown, seed=11)
+    r = hair.copy()
+    keep_band = _grow(purple, 10) & (alpha > 0)
+    r[keep_band] = rgb[keep_band]
+    r, a = outline(r, a.astype(np.float32))
+    hair_o, _ = outline(hair.copy(), a.copy())
+    return r, a, hair_o
+
+
+def side_profile(fbox):
+    """Outline points (painting pixels) of her face seen from the side, facing right:
+    forehead under the fringe, brow, a small nose, lips, chin and jaw back to the ear.
+    The side face sprite draws her eye at about x 320-410, y 655-790 (see face_frames)."""
+    x0, y0, x1, y1 = fbox
+    W, H = x1 - x0, y1 - y0
+    f = lambda u, v: (x0 + u * W, y0 + v * H)
+    front = [f(0.62, 0.06), f(0.79, 0.17), f(0.86, 0.33), f(0.875, 0.50), f(0.915, 0.62),
+             f(0.875, 0.68), f(0.87, 0.78), f(0.83, 0.90), f(0.74, 0.985), f(0.60, 1.0)]
+    back = [f(0.42, 0.97), f(0.24, 0.86), f(0.12, 0.70), f(0.10, 0.45), f(0.20, 0.20), f(0.38, 0.07)]
+    return front + back
+
+
+def side_view(rgb, alpha, purple, fbox):
+    """Her head from the side, facing right: a profile face with an ear, hair over the
+    top and down the back, the bow on top. Returns (rgb, alpha, hair-only rgb)."""
+    h, w = alpha.shape
+    x0, y0, x1, y1 = fbox
+    W, H = x1 - x0, y1 - y0
+    face = _poly_mask(alpha.shape, _smooth(side_profile(fbox)))
+    xs, ys = np.nonzero(face)[1], np.nonzero(face)[0]
+    # the head: the painting's silhouette, cut back to the profile in front of the face
+    front_edge = np.full(h, w, dtype=np.float32)
+    for y in range(h):
+        c = np.nonzero(face[y])[0]
+        if len(c):
+            front_edge[y] = c.max()
+    fringe_bottom = y0 + 0.22 * H
+    yy, xx = np.mgrid[0:h, 0:w]
+    cut = np.zeros_like(face)
+    lower = yy > fringe_bottom
+    cut |= lower & (xx > front_edge[:, None] + 2) & (yy < y1 + 0.02 * H)
+    cut |= (yy >= y1 - 0.10 * H) & (xx > x0 + 0.15 * W)            # hair hangs behind, not in front
+    # above the brow: the round top of the head, with the fringe just past the forehead
+    ecx, ecy, erx, ery = x0 + 0.40 * W, y0 + 0.35 * H, 0.50 * W, 0.80 * H
+    dome = ((xx - ecx) / erx) ** 2 + ((yy - ecy) / ery) ** 2 <= 1
+    cut |= ~lower & (xx > ecx) & ~dome
+    a = np.where(cut & ~face, 0, alpha)
+    a = np.where(face, 255, a).astype(np.float32)
+    # hairline: hair covers the top and back of the face
+    hairline = _poly_mask(alpha.shape, _smooth([
+        (x0 + u * W, y0 + v * H) for u, v in [
+            (-0.2, -0.4), (0.95, -0.4), (0.93, 0.14), (0.70, 0.19), (0.45, 0.21), (0.27, 0.28),
+            (0.15, 0.42), (0.12, 0.60), (0.15, 0.78), (0.05, 1.3), (-0.2, 1.3)]], n=10))
+    skin = face & ~hairline
+    hair_region = (a > 0) & ~skin
+    crown = (x0 + 0.42 * W, y0 - 0.12 * H)
+    hair = paint_hair(hair_region | skin, crown, seed=12)
+    r = hair.copy()
+    # face: smooth skin, a touch darker under the hair
+    shade = np.asarray(_mask(hairline).filter(ImageFilter.GaussianBlur(14))).astype(np.float32)[..., None] / 255
+    sk = SKIN * (1 - 0.12 * shade) * _texture((h, w), 0.04, 5)[..., None]
+    r[skin] = sk[skin]
+    # ear, on the hairline at eye level
+    ear_c = (x0 + 0.17 * W, y0 + 0.60 * H)
+    ear = Image.new("L", (w, h))
+    d = ImageDraw.Draw(ear)
+    ex, ey = 0.075 * W, 0.11 * H
+    d.ellipse([ear_c[0] - ex, ear_c[1] - ey, ear_c[0] + ex, ear_c[1] + ey], fill=255)
+    ear = np.asarray(ear) > 127
+    r[ear] = SKIN * 0.97
+    rim = ear & ~(np.asarray(_mask(ear).filter(ImageFilter.MinFilter(11))) > 127)
+    r[rim] = INK
+    img = Image.fromarray(np.clip(r, 0, 255).astype(np.uint8))
+    ImageDraw.Draw(img).arc([ear_c[0] - ex * 0.55, ear_c[1] - ey * 0.6, ear_c[0] + ex * 0.45, ear_c[1] + ey * 0.55],
+                            200, 80, fill=tuple(INK), width=5)
+    r = np.asarray(img).astype(np.float32).copy()
+    # ink where the hair meets the face
+    edge = skin & ~(np.asarray(_mask(skin).filter(ImageFilter.MinFilter(11))) > 127) & _grow(hair_region, 2)
+    r[edge] = INK
+    # the bow and the top of the band stay as painted
+    keep_band = _grow(purple, 10) & (alpha > 0) & (yy < y0 - 0.02 * H) & (a > 0)
+    r[keep_band] = rgb[keep_band]
+    r, a = outline(r, a)
+    hair_o = hair.copy()
+    hair_o[skin | ear] = r[skin | ear]
+    hair_o, _ = outline(hair_o, a.copy())
+    return r, a, hair_o
 
 
 def splice(rgb, alpha, chin):
@@ -205,7 +364,9 @@ def compose(rgb, alpha, sx, ox, oy, s):
     img = img.resize((W, H), Image.LANCZOS)
     out = Image.new("RGBA", (FRAME_W, FRAME_H))
     out.alpha_composite(img, (int(round(ox)), int(round(oy))))
-    return out
+    arr = np.asarray(out).copy()
+    arr[arr[..., 3] < 8] = 0           # resampling haze; the build would show it as a faint line
+    return Image.fromarray(arr, "RGBA")
 
 
 def placement(fbox):
@@ -218,32 +379,14 @@ def placement(fbox):
 def frames():
     rgb, alpha, face, ears, purple, fbox = load()
     s, ox, oy = placement(fbox)
-    hair = hair_texture(rgb, alpha, alpha.shape)
-    # roll the texture so a tile seam isn't centred on the face
-    hair = np.roll(hair, (fbox[0] + fbox[2]) // 2 - 20, axis=1)
-
-    out = {}
-    # front
-    out[0] = (rgb.copy(), alpha.copy())
-    # back: face and ears become hair, with an ink outline along the new silhouette
-    back = rgb.copy()
-    region = _grow(face | ears, 10) & (alpha > 0)
-    back[region] = hair[region]
-    back = _ink_edge(back, region & ~_grow(~(alpha > 0), 0), alpha)
-    out[2] = (back, alpha.copy())
-    # side (facing right): back 45% of the face is hair behind a curved hairline
-    side = rgb.copy()
-    fx0, fy0, fx1, fy1 = fbox
-    xx, yy = np.meshgrid(np.arange(alpha.shape[1]), np.arange(alpha.shape[0]))
-    t = np.clip((yy - fy0) / max(1, fy1 - fy0), 0, 1)
-    # curved hairline with strand tips flicking forward
-    hairline = fx0 + (fx1 - fx0) * (0.40 + 0.12 * np.sin(np.pi * t)) + 16 * np.abs(np.sin(yy * 0.045))
-    back_half = (face & (xx < hairline)) | ears
-    region = _grow(back_half, 6) & (alpha > 0) & ~(face & (xx >= hairline + 6))
-    side[region] = hair[region]
-    line = np.abs(xx - hairline) < 4.5
-    side[line & face & ~ears] = INK
-    out[1] = (side, alpha.copy())
+    out = {0: (rgb.copy(), alpha.copy())}
+    cx = (fbox[0] + fbox[2]) / 2
+    hair_for_hat = {0: paint_hair(alpha > 0, (cx, fbox[1] - 0.25 * (fbox[3] - fbox[1])), seed=10)}
+    r, a, hair_for_hat[1] = side_view(rgb, alpha, purple, fbox)
+    face_skin_side = _poly_mask(alpha.shape, _smooth(side_profile(fbox)))
+    out[1] = (r, a)
+    r, a, hair_for_hat[2] = back_view(rgb, alpha, purple, fbox)
+    out[2] = (r, a)
 
     result = {}
     for i, (r, a) in out.items():
@@ -259,8 +402,12 @@ def frames():
         rh, ah = r.copy(), a.copy()
         top = int(fbox[1] - (fbox[3] - fbox[1]) * 0.30)
         ah[:top] = 0
-        pr = purple & (ah > 0)
-        rh[pr] = hair[pr]
+        # the band and its ink outline become hair; then the silhouette gets its outline back
+        pr = _grow(purple, 9) & (ah > 0)
+        if i == 1:
+            pr &= ~_grow(face_skin_side, 2)
+        rh[pr] = hair_for_hat[i][pr]
+        rh, ah = outline(rh, ah.astype(np.float32), width=6)
         result[("headbase_hat", i)] = compose(rh, ah, sx, oxi, oy, s)
     return result
 

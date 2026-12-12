@@ -10,8 +10,9 @@ put into a pigtail piece:
   * front view (head frame 0): left hair -> hairpigtails-0, right hair -> hairpigtails-1
   * side view (head frame 1): all of it   -> hairpigtails-2
 Each piece is warped with the game's own rest transform (head -> pigtail), so at rest it
-lands on exactly the pixels it came from. Each piece also keeps a faded strip of the hair
-above the cut: it is hidden behind the head, and fills the gap when the hair sways.
+lands on exactly the pixels it came from. Each piece also keeps a strip of the hair above
+the cut: it is hidden behind the head, and fills the gap when the hair sways. The head's
+hair ends in pointed tips over the piece instead of a straight cut.
 """
 import math
 
@@ -28,7 +29,10 @@ PIECES = [
     (1, 2, "all", ((0.9797, -0.1747, 35.6485), (0.19, 1.0469, 41.2275))),
 ]
 CUT_Y = 238        # head-image row just below the ears, where the hanging hair starts
-OVERLAP = 26       # rows above the cut copied into the piece (behind the head), faded in
+OVERLAP = 64       # rows above the cut copied into the piece, hidden behind the head; the
+                   # pieces swing and slide by up to ~40px, so this keeps them joined
+FADE = 14          # the top rows of the overlap fade in, so its top edge never shows
+TIP_W, TIP_LEN = 9, 16   # the head's hair ends in pointed tips over the piece, not a straight cut
 FACE_GROW = 5      # pixels the skin mask is grown by, to keep the face's ink outline
 
 
@@ -55,12 +59,25 @@ def hair_below_ears(head, side, pivot_x):
     return keep
 
 
+def cut_line(width):
+    """Row where the head's hair stops, per column: pointed tips hanging over the piece."""
+    x = np.arange(width)
+    rng = np.random.default_rng(5)
+    depth = np.repeat(rng.uniform(0.5, 1.0, width // TIP_W + 1), TIP_W)[:width]
+    tooth = 1 - np.abs((x % TIP_W) - TIP_W / 2) / (TIP_W / 2)
+    return CUT_Y + TIP_LEN * tooth * depth
+
+
 def cut_from_head(head, mask):
-    """The head with the moved hair removed below the cut line."""
+    """The head with the moved hair removed below the cut line, which ends in hair tips
+    with a dark edge, so where it overlaps the swinging piece it looks like layered hair."""
     arr = np.asarray(head).copy()
-    below = mask.copy()
-    below[:CUT_Y] = False
+    rows = np.arange(arr.shape[0])[:, None]
+    line = cut_line(arr.shape[1])[None, :]
+    below = mask & (rows >= line)
+    edge = mask & (rows >= line - 2.5) & ~below & (arr[:, :, 3] > 0)
     arr[below, 3] = 0
+    arr[edge, :3] = (arr[edge, :3] * 0.45).astype(np.uint8)
     return Image.fromarray(arr, "RGBA")
 
 
@@ -68,7 +85,7 @@ def piece_image(head, mask):
     """The moved hair on its own, faded in over the overlap rows above the cut."""
     arr = np.asarray(head).copy()
     arr[~mask, 3] = 0
-    fade = np.clip((np.arange(arr.shape[0]) - (CUT_Y - OVERLAP)) / OVERLAP, 0, 1)
+    fade = np.clip((np.arange(arr.shape[0]) - (CUT_Y - OVERLAP)) / FADE, 0, 1)
     arr[:, :, 3] = (arr[:, :, 3] * fade[:, None]).astype(np.uint8)
     return Image.fromarray(arr, "RGBA")
 
@@ -88,7 +105,9 @@ def warp_to_pigtail(piece, head_pivot, rest):
     ox, oy = -pivot[0] - tx, -pivot[1] - ty
     coeffs = (ia, ib, ia * ox + ib * oy + head_pivot[0], ic, id_, ic * ox + id_ * oy + head_pivot[1])
     out = piece.transform((x1 - x0, y1 - y0), Image.AFFINE, coeffs, resample=Image.BICUBIC)
-    return out, pivot
+    arr = np.asarray(out).copy()
+    arr[arr[..., 3] < 8] = 0           # resampling haze
+    return Image.fromarray(arr, "RGBA"), pivot
 
 
 def split(heads, head_pivots):

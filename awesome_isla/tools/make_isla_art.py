@@ -21,6 +21,8 @@ from PIL import Image, ImageDraw, ImageFilter
 import sprite_details as sd
 import concept_head
 import hair_split
+import leftover_frames
+import ghost_art
 import face_frames
 
 SS = 4  # supersampling for anti-aliased hand-drawn shapes
@@ -311,8 +313,14 @@ def main(src, dst):
     recolor_all(src, dst, "leg", lambda im, i: im if i >= 9 else
                 sd.leg(recolor(im, (255, 255, 255), LEGGING, 70), i, LEGGING))
     recolor_all(src, dst, "foot", lambda im, i: sd.foot(recolor(im, (255, 255, 255), SHOE, 70), i, SHOE))
+    # the frames still left from the cat template: shock x-ray head, icon, unused mouth
+    leftover_frames.replace(src, dst, concept_head.CUTOUT)
     # long hair goes behind the body and arms (after the pigtail frames were blanked above)
     move_long_hair(dst)
+    # her ghost: round eyes, no cat tufts, her bow (written next to the player art)
+    name = os.path.basename(dst.rstrip("/\\"))
+    ghost_art.make(os.path.join(os.path.dirname(src.rstrip("/\\")), "ghost_parts"),
+                   os.path.join(os.path.dirname(dst.rstrip("/\\")), "ghost_%s_build" % name))
 
 
 if __name__ == "__main__":

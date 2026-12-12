@@ -117,7 +117,9 @@ python tools/cutout_concept.py
 # 1. sprites: the head is cut from the concept with a blank face (tools/concept_head.py),
 #    every face expression gets her own eyes, nose, blush and mouth (tools/face_frames.py,
 #    features from tools/concept_face.py), her long hair moves behind the body
-#    (tools/hair_split.py), and the body parts are the template's, recoloured and detailed
+#    (tools/hair_split.py), the template cat's leftover frames become hers
+#    (tools/leftover_frames.py), the body parts are the template's, recoloured and detailed,
+#    and her ghost is made next to it (tools/ghost_art.py)
 python tools/make_isla_art.py tools/templates/esctemplate_parts exported/awesome_isla
 
 # 2. compile the anim builds (build.bin + DXT5 atlases)
@@ -136,6 +138,19 @@ length (the hair down to the jaw, then the concept's own pointed tips); the port
 full length. `hair_split.py` then moves the hair below her ears out of the head and into the
 `hairpigtails` pieces, which the game draws behind her body and arms, and sways when she moves.
 Each piece uses the game's own head-to-pigtail transform, so at rest it lines up exactly.
+The pieces also carry hair from well above the cut, hidden behind the head, and the head's
+hair ends in pointed tips over them, so they stay joined when the hair swings.
+
+The side and back views are drawn, not copied from the front (`concept_head.py`): the side
+view is a profile facing right (forehead, small nose, chin, an ear on the hairline, hair over
+the top and down the back), placed where the side face sprite draws her eye; the back view is
+all hair, painted with strands falling from the crown (`paint_hair`), under the bow and band.
+
+The template (esctemplate) is a cat. `leftover_frames.py` replaces what was still the cat's:
+the electric-shock x-ray head becomes the template's skull on an x-ray of her own hair and bow,
+the cat-ear and tail bones are emptied, and the icon becomes her head. `ghost_art.py` gives
+her ghost round eyes and her bow and drops the cat ghost's side tufts
+(source art: `tools/templates/ghost_parts`).
 
 The template's face frames are a cat's (almond eyes, cat nose, fangs). `face_frames.py` keeps
 each expression's brows, lids and timing, but swaps in her round ringed eyes, nose stroke,

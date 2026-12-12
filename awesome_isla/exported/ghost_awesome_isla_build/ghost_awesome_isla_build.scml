@@ -50,25 +50,25 @@
 		<file id="3" name="ghost_eyes/ghost_eyes-3.png" width="250" height="250" pivot_x="0.515197" pivot_y="0.613101" />
 	</folder>
 	<folder id="2" name="ghost_body">
-		<file id="0" name="ghost_body/ghost_body-0.png" width="360" height="352" pivot_x="0.515346" pivot_y="0.699859" />
+		<file id="0" name="ghost_body/ghost_body-0.png" width="360" height="406" pivot_x="0.515346" pivot_y="0.606774" />
 	</folder>
 	<folder id="3" name="ghost_tail">
-		<file id="0" name="ghost_tail/ghost_tail-0.png" width="232" height="392" pivot_x="0.465838" pivot_y="-0.322638" />
-		<file id="1" name="ghost_tail/ghost_tail-1.png" width="228" height="396" pivot_x="0.468748" pivot_y="-0.304985" />
-		<file id="2" name="ghost_tail/ghost_tail-2.png" width="232" height="408" pivot_x="0.472304" pivot_y="-0.269789" />
-		<file id="3" name="ghost_tail/ghost_tail-3.png" width="228" height="400" pivot_x="0.497586" pivot_y="-0.293435" />
-		<file id="4" name="ghost_tail/ghost_tail-4.png" width="232" height="404" pivot_x="0.507864" pivot_y="-0.278896" />
-		<file id="5" name="ghost_tail/ghost_tail-5.png" width="228" height="408" pivot_x="0.52445" pivot_y="-0.272669" />
-		<file id="6" name="ghost_tail/ghost_tail-6.png" width="236" height="412" pivot_x="0.530824" pivot_y="-0.257825" />
-		<file id="7" name="ghost_tail/ghost_tail-7.png" width="236" height="408" pivot_x="0.525422" pivot_y="-0.271811" />
-		<file id="8" name="ghost_tail/ghost_tail-8.png" width="232" height="412" pivot_x="0.510019" pivot_y="-0.261709" />
-		<file id="9" name="ghost_tail/ghost_tail-9.png" width="232" height="408" pivot_x="0.500321" pivot_y="-0.271382" />
-		<file id="10" name="ghost_tail/ghost_tail-10.png" width="232" height="404" pivot_x="0.489545" pivot_y="-0.282918" />
-		<file id="11" name="ghost_tail/ghost_tail-11.png" width="224" height="404" pivot_x="0.495645" pivot_y="-0.286631" />
-		<file id="12" name="ghost_tail/ghost_tail-12.png" width="236" height="404" pivot_x="0.479129" pivot_y="-0.284156" />
-		<file id="13" name="ghost_tail/ghost_tail-13.png" width="232" height="408" pivot_x="0.480601" pivot_y="-0.272301" />
-		<file id="14" name="ghost_tail/ghost_tail-14.png" width="232" height="408" pivot_x="0.485235" pivot_y="-0.271015" />
-		<file id="15" name="ghost_tail/ghost_tail-15.png" width="228" height="400" pivot_x="0.470393" pivot_y="-0.29306" />
+		<file id="0" name="ghost_tail/ghost_tail-0.png" width="232" height="424" pivot_x="0.465838" pivot_y="-0.298288" />
+		<file id="1" name="ghost_tail/ghost_tail-1.png" width="228" height="426" pivot_x="0.468748" pivot_y="-0.283507" />
+		<file id="2" name="ghost_tail/ghost_tail-2.png" width="232" height="439" pivot_x="0.472304" pivot_y="-0.250738" />
+		<file id="3" name="ghost_tail/ghost_tail-3.png" width="228" height="431" pivot_x="0.497586" pivot_y="-0.272329" />
+		<file id="4" name="ghost_tail/ghost_tail-4.png" width="232" height="435" pivot_x="0.507864" pivot_y="-0.259021" />
+		<file id="5" name="ghost_tail/ghost_tail-5.png" width="228" height="438" pivot_x="0.524450" pivot_y="-0.253993" />
+		<file id="6" name="ghost_tail/ghost_tail-6.png" width="236" height="442" pivot_x="0.530824" pivot_y="-0.240326" />
+		<file id="7" name="ghost_tail/ghost_tail-7.png" width="236" height="439" pivot_x="0.525422" pivot_y="-0.252617" />
+		<file id="8" name="ghost_tail/ghost_tail-8.png" width="232" height="442" pivot_x="0.510019" pivot_y="-0.243946" />
+		<file id="9" name="ghost_tail/ghost_tail-9.png" width="232" height="439" pivot_x="0.500321" pivot_y="-0.252218" />
+		<file id="10" name="ghost_tail/ghost_tail-10.png" width="232" height="435" pivot_x="0.489545" pivot_y="-0.262756" />
+		<file id="11" name="ghost_tail/ghost_tail-11.png" width="224" height="432" pivot_x="0.495645" pivot_y="-0.268053" />
+		<file id="12" name="ghost_tail/ghost_tail-12.png" width="236" height="435" pivot_x="0.479129" pivot_y="-0.263906" />
+		<file id="13" name="ghost_tail/ghost_tail-13.png" width="232" height="439" pivot_x="0.480601" pivot_y="-0.253072" />
+		<file id="14" name="ghost_tail/ghost_tail-14.png" width="232" height="438" pivot_x="0.485235" pivot_y="-0.252452" />
+		<file id="15" name="ghost_tail/ghost_tail-15.png" width="228" height="431" pivot_x="0.470393" pivot_y="-0.271981" />
 	</folder>
 	<folder id="4" name="ghost_hairpigtails">
 		<file id="0" name="ghost_hairpigtails/ghost_hairpigtails-0.png" width="200" height="250" pivot_x="0.75374744" pivot_y="0.64620192" />
