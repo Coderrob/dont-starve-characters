@@ -2,7 +2,7 @@
 name = "Awesome Isla"
 description = "Play as Awesome Isla, a kind, bouncy ten-year-old! She never gets hungry, monsters can't hurt her, and she shares everything with her friends. And she glows in the dark like a little torch."
 author = "coderrob"
-version = "1.1.2"
+version = "1.1.3"
 
 -- This is the URL name of the mod's thread on the forum; the part after the ? and before the first & in the url
 forumthread = ""
