@@ -6,6 +6,28 @@ Custom characters for Don't Starve Together. Each folder is one complete charact
 | --- | --- | --- |
 | Awesome Isla | [`awesome_isla/`](awesome_isla/) | A kind, excitable ten-year-old with a purple bow. She never gets hungry, monsters can't hurt her, and she glows in the dark. |
 
+## Meet the characters
+
+### Awesome Isla
+
+<img src="awesome_isla/bigportraits/awesome_isla.png" alt="Portrait of Awesome Isla: a smiling girl with long brown hair, a big purple bow and an ISLA t-shirt" width="200" align="right">
+
+*The Awesome One.* "This is literally the best day ever!"
+
+Isla is ten, kind to everyone, and so excited about the Constant she can barely stand still.
+She shares her snacks, her torch and her very best rocks with anybody who asks. The dark is a
+little bit scary, but that's OK: she glows.
+
+- Never, ever gets hungry
+- Monsters can't hurt her. At all.
+- Glows in the dark, like a little torch
+- Stays calm, even when it's spooky
+
+**Favorite color:** purple. **Favorite thing:** her fluffy purple bow.
+**Least favorite thing:** the dark (and bedtime, which is basically the dark).
+
+<br clear="right">
+
 ## How to play as one of these characters
 
 ### The easy way: the install script
@@ -61,7 +83,8 @@ the character when you start a world. Copy only the character's folder, not this
 4. Copy the top-level `install.sh` into it. It's the same file; it notices it's inside a
    character folder and installs only that character. When you change `install.sh`, copy it
    to every character folder again so they stay the same.
-5. Add a row for the character to the table above.
+5. Add a row for the character to the table above, and a profile under **Meet the characters**
+   with its `bigportraits/<character>.png` portrait.
 
 Run the installer's tests after changing `install.sh` (they use fake game folders, never the
 real game):
