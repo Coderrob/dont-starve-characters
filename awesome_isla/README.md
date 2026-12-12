@@ -147,8 +147,9 @@ pointed tips, so no stray outlines show inside the hair when they swing. The bac
 its hair too, so a big swing (chopping) shows hair under the pieces, not a gap.
 
 The side and back views are drawn, not copied from the front (`concept_head.py`): the side
-view is a profile facing right (forehead, nose, a small smile, chin, an ear on the hairline, the
-whole bow, hair over the top and down the back), placed where the side face sprite draws her eye; the back view is
+view is a profile facing right (drawn like the game's girls: a small pointed, upturned nose, little
+lips and a smile, a pointed chin and a straight jaw back to an ear on the hairline; the whole
+bow, hair over the top and down the back; the shape is the `PROFILE` list), placed where the side face sprite draws her eye; the back view is
 all hair, painted with strands falling from the crown (`paint_hair`), under the bow and band.
 
 The template (esctemplate) is a cat. `leftover_frames.py` replaces what was still the cat's:

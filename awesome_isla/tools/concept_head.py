@@ -267,17 +267,32 @@ def back_view(rgb, alpha, purple, fbox):
     return r, a, hair_o
 
 
+# Her face from the side, facing right, as (u, v) shares of the front face box, drawn like
+# the game's girls (Wendy, Willow): the face sits close to the eye, a small pointed,
+# slightly upturned nose, little lips, a pointed chin and a fairly straight jaw back to
+# the ear. "*" marks a sharp corner; the rest is a smooth curve.
+PROFILE = [
+    (0.60, 0.06), (0.72, 0.16), (0.78, 0.30), (0.79, 0.44), (0.80, 0.52),   # forehead, brow
+    (0.885, 0.625, "*"),                                                     # nose tip
+    (0.815, 0.665), (0.80, 0.70),                                            # under the nose
+    (0.815, 0.745), (0.795, 0.775, "*"), (0.805, 0.805),                     # lips
+    (0.78, 0.88), (0.74, 0.965, "*"),                                        # chin
+    (0.55, 0.925), (0.34, 0.85), (0.16, 0.72),                               # jaw to the ear
+    (0.10, 0.50), (0.20, 0.22), (0.38, 0.07),                                # back, under the hair
+]
+
+
 def side_profile(fbox):
-    """Outline points (painting pixels) of her face seen from the side, facing right:
-    forehead under the fringe, brow, a small nose, lips, chin and jaw back to the ear.
-    The side face sprite draws her eye at about x 320-410, y 655-790 (see face_frames)."""
+    """Outline (painting pixels) of her profile, from PROFILE: a closed curve, with the
+    nose tip, mouth corner and chin kept sharp. The side face sprite draws her eye at
+    about x 320-410, y 655-790 (see face_frames), just behind the brow."""
     x0, y0, x1, y1 = fbox
     W, H = x1 - x0, y1 - y0
-    f = lambda u, v: (x0 + u * W, y0 + v * H)
-    front = [f(0.62, 0.06), f(0.79, 0.17), f(0.86, 0.33), f(0.87, 0.48), f(0.91, 0.56), f(0.96, 0.62),
-             f(0.89, 0.67), f(0.875, 0.73), f(0.88, 0.80), f(0.85, 0.90), f(0.76, 0.985), f(0.60, 1.0)]
-    back = [f(0.42, 0.97), f(0.24, 0.86), f(0.12, 0.70), f(0.10, 0.45), f(0.20, 0.20), f(0.38, 0.07)]
-    return front + back
+    pts = []
+    for p in PROFILE:
+        q = (x0 + p[0] * W, y0 + p[1] * H)
+        pts += [q, q] if len(p) > 2 else [q]   # a doubled point makes a sharp corner
+    return pts
 
 
 def side_view(rgb, alpha, purple, fbox):
@@ -301,7 +316,7 @@ def side_view(rgb, alpha, purple, fbox):
     cut |= lower & (xx > front_edge[:, None] + 2) & (yy < y1 + 0.02 * H)
     cut |= (yy >= y1 - 0.10 * H) & (xx > x0 + 0.15 * W)            # hair hangs behind, not in front
     # above the brow: the round top of the head, with the fringe just past the forehead
-    ecx, ecy, erx, ery = x0 + 0.40 * W, y0 + 0.35 * H, 0.50 * W, 0.80 * H
+    ecx, ecy, erx, ery = x0 + 0.40 * W, y0 + 0.35 * H, 0.44 * W, 0.80 * H
     dome = ((xx - ecx) / erx) ** 2 + ((yy - ecy) / ery) ** 2 <= 1
     cut |= ~lower & (xx > ecx) & ~dome
     a = np.where(cut & ~face, 0, alpha)
@@ -341,12 +356,11 @@ def side_view(rgb, alpha, purple, fbox):
     # ink where the hair meets the face
     edge = skin & ~(np.asarray(_mask(skin).filter(ImageFilter.MinFilter(11))) > 127) & _grow(hair_region, 2)
     r[edge] = INK
-    # her mouth: a small smile just behind the front of the face, under the nose
+    # her mouth: a short line in from the lips, turned up at the back in a little smile
     img = Image.fromarray(np.clip(r, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(img)
-    d.line([(x0 + 0.74 * W, y0 + 0.80 * H), (x0 + 0.79 * W, y0 + 0.825 * H), (x0 + 0.86 * W, y0 + 0.80 * H)],
-           fill=tuple(INK), width=7, joint="curve")
-    d.line([(x0 + 0.735 * W, y0 + 0.785 * H), (x0 + 0.745 * W, y0 + 0.81 * H)], fill=tuple(INK), width=5)
+    d.line([(x0 + 0.715 * W, y0 + 0.758 * H), (x0 + 0.745 * W, y0 + 0.778 * H), (x0 + 0.80 * W, y0 + 0.776 * H)],
+           fill=tuple(INK), width=6, joint="curve")
     r = np.asarray(img).astype(np.float32).copy()
     # the whole bow and the top of the band stay as painted (the round head-top cut must not
     # clip the bow's loops)
