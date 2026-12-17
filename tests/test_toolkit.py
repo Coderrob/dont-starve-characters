@@ -1,4 +1,5 @@
 """Integration checks for the shared character pipeline using small independent mods."""
+
 import json
 import subprocess
 import sys
@@ -19,13 +20,13 @@ from verify import check_registration, verify
 
 
 class Toolkit(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.repo = Path(tmp.name).resolve()
         self.root = self.make_mod("brave_bea")
 
-    def make_mod(self, name):
+    def make_mod(self, name: str) -> Path:
         root = self.repo / name
         root.mkdir()
         (root / "character.json").write_text(json.dumps({"id": name}), encoding="utf-8")
@@ -35,17 +36,24 @@ class Toolkit(unittest.TestCase):
             Image.new("RGBA", (8, 8), "navy").save(sprite)
             (folder / (folder.name + ".scml")).write_text(
                 '<spriter_data><folder><file name="head/head-0.png" width="8" height="8" '
-                'pivot_x="0.5" pivot_y="0.3"/></folder></spriter_data>', encoding="utf-8")
+                'pivot_x="0.5" pivot_y="0.3"/></folder></spriter_data>',
+                encoding="utf-8",
+            )
         for png in ui.assets(root, name):
             png.parent.mkdir(parents=True, exist_ok=True)
             Image.new("RGBA", (16, 16), "purple").save(png)
         return root
 
-    def test_cli_finished_art(self):
+    def test_cli_finished_art(self) -> None:
         # No character plugin, custom font or concept painting required.
         for script in ("build", "verify"):
-            run = subprocess.run([sys.executable, str(TOOLS / (script + ".py")), str(self.root)],
-                                 cwd=self.repo, capture_output=True, text=True)
+            run = subprocess.run(  # noqa: S603 - fixed argument list: this Python running the toolkit's own scripts
+                [sys.executable, str(TOOLS / (script + ".py")), str(self.root)],
+                cwd=self.repo,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             self.assertEqual(run.returncode, 0, run.stderr)
             self.assertIn("verified 2 frames", run.stdout)
         self.assertIn('name="brave_bea.tex"', (self.root / "images/names_gold_brave_bea.xml").read_text())
@@ -55,14 +63,16 @@ class Toolkit(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "modicon.tex"):
             verify(self.root, config)
 
-    def test_generated_ui_and_custom_bank(self):
+    def test_generated_ui_and_custom_bank(self) -> None:
         root = self.root
         bank = root / "custom.bin"
         bank.write_bytes(b"ANIM custom")
         Image.new("RGBA", (30, 35), "orange").save(root / "painting.png")
-        settings = {"id": root.name, "banks": {"ghost": bank.name},
-                    "ui": {"figure": "painting.png", "ghost": "painting.png",
-                           "head_box": [3, 2, 20, 25]}}
+        settings = {
+            "id": root.name,
+            "banks": {"ghost": bank.name},
+            "ui": {"figure": "painting.png", "ghost": "painting.png", "head_box": [3, 2, 20, 25]},
+        }
         (root / "character.json").write_text(json.dumps(settings))
         build(root, character.config(root))
         with ZipFile(root / "anim/ghost_brave_bea_build.zip") as archive:
@@ -71,7 +81,7 @@ class Toolkit(unittest.TestCase):
             self.assertEqual(icon.size, (128, 128))
             self.assertEqual(icon.getpixel((64, 64)), (255, 165, 0, 255))
 
-    def test_failed_build_preserves_previous_release(self):
+    def test_failed_build_preserves_previous_release(self) -> None:
         previous = self.root / "anim/brave_bea.zip"
         previous.parent.mkdir()
         previous.write_bytes(b"previous")
@@ -81,7 +91,7 @@ class Toolkit(unittest.TestCase):
         self.assertEqual(previous.read_bytes(), b"previous")
         self.assertFalse((self.root / "anim/ghost_brave_bea_build.zip").exists())
 
-    def test_registration_requires_an_active_asset_declaration(self):
+    def test_registration_requires_an_active_asset_declaration(self) -> None:
         (self.root / "modinfo.lua").write_text("icon = 'modicon.tex'")
         main = self.root / "modmain.lua"
         declaration = "Asset( 'ATLAS', 'images/avatar.xml' )"
@@ -92,22 +102,32 @@ class Toolkit(unittest.TestCase):
         main.write_text(declaration)
         check_registration(self.root, paths)
 
-    def test_all_discovers_only_configured_folders_and_reports_failures(self):
+    def test_all_discovers_only_configured_folders_and_reports_failures(self) -> None:
         bad = self.make_mod("broken")
         (bad / "character.json").write_text('{"id":"wrong"}')
         other = self.make_mod("second")
         (self.repo / "unrelated").mkdir()
-        seen = []
-        with patch.object(character, "REPO", self.repo), patch.object(sys, "argv", ["verify.py", "--all"]):
-            with patch("sys.stderr") as err, patch("sys.stdout"):
-                code = character.cli(lambda root, settings: seen.append(root), "verify")
+        seen: list[Path] = []
+        with (
+            patch.object(character, "REPO", self.repo),
+            patch.object(sys, "argv", ["verify.py", "--all"]),
+            patch("sys.stderr") as err,
+            patch("sys.stdout"),
+        ):
+            code = character.cli(lambda root, _settings: seen.append(root), "verify")
         self.assertEqual(code, 1)
         self.assertIn("broken", str(err.write.call_args_list))
         self.assertEqual(seen, [self.root, other])
 
-    def test_bad_config(self):
-        for extra in ({"id": "wrong"}, {"cutout": {"source": "in.png", "output": "../out.png"}},
-                      {"art": {"generator": "../file"}}, {"bank": {}}, {"ui": {}}):
+    def test_bad_config(self) -> None:
+        extras: list[dict[str, object]] = [
+            {"id": "wrong"},
+            {"cutout": {"source": "in.png", "output": "../out.png"}},
+            {"art": {"generator": "../file"}},
+            {"bank": {}},
+            {"ui": {}},
+        ]
+        for extra in extras:
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 (self.root / "character.json").write_text(json.dumps({"id": self.root.name, **extra}))
                 character.config(self.root)

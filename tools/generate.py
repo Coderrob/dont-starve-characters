@@ -1,4 +1,5 @@
 """Run a trusted character's art module in a separate interpreter per build."""
+
 import runpy
 import sys
 from pathlib import Path
@@ -6,7 +7,7 @@ from pathlib import Path
 import character
 
 
-def generate(root):
+def generate(root: Path) -> None:
     art = character.config(root)["art"]
     module = character.local(root, "tools/" + art.pop("generator") + ".py")
     for key, value in art.items():

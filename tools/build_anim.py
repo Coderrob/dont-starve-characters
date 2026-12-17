@@ -5,42 +5,72 @@ textures), without needing Don't Starve Mod Tools installed.
 
 usage: python build_anim.py <exported_dir> <scml> <build_name> <out_zip> [anim.bin]
 """
+
 import argparse
 import math
 import re
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import TypedDict
 
 from PIL import Image
 
-from bildfmt import kleihash, write_build
+from bildfmt import BuildFrame, Vertex, kleihash, write_build
 from ktex import write_tex
 
 ATLAS = 2048
 GAP = 4  # keep parts in separate 4x4 DXT blocks so they never bleed
+OPAQUE_ALPHA = 2  # texels above this alpha count as drawn when cropping a frame
 
 
-def _r4(v):
+class _PartSource(TypedDict):
+    symbol: str
+    num: int
+    path: str
+    img: Image.Image
+    px: float
+    py: float
+    rect: tuple[int, int, int, int]
+    crop: Image.Image
+
+
+class Part(_PartSource, total=False):
+    """One sprite frame; pack() adds its atlas index and top-left position there."""
+
+    atlas: int
+    at: tuple[int, int]
+
+
+class Atlas(TypedDict):
+    img: Image.Image
+    x: int
+    y: int
+    row: int
+    used: int
+
+
+def _r4(v: int) -> int:
     return (v + 3) // 4 * 4
 
 
-def load_parts(exported_dir, scml_path):
+def load_parts(exported_dir: Path | str, scml_path: Path | str) -> list[Part]:
     """Load every sprite in document order, preserving the Spriter packing order.
 
     The directory names the symbol and the numeric filename suffix is the
     game frame number. Spriter file IDs are internal to the SCML document.
     """
     root = Path(exported_dir).resolve()
-    scml = ET.parse(scml_path)
-    parts = []
-    symbols = {}
-    frames = set()
+    scml = ET.parse(scml_path)  # noqa: S314 - the repo's own Spriter files, not untrusted input
+    parts: list[Part] = []
+    symbols: dict[int, str] = {}
+    frames: set[tuple[str, int]] = set()
     for entry in scml.findall(".//folder/file"):
         rel = entry.get("name", "").replace("\\", "/")
-        match = re.fullmatch(r"([^/:]+)/[^/:]+-([0-9]+)\.png", rel, re.I)
+        match = re.fullmatch(r"([^/:]+)/[^/:]+-([0-9]+)\.png", rel, re.IGNORECASE)
         if not match or match[1] in (".", "..") or not (root / rel).resolve().is_relative_to(root):
             raise ValueError(f"{scml_path}: expected symbol/name-<frame>.png, got {rel!r}")
         folder, num = match[1], int(match[2])
@@ -62,23 +92,43 @@ def load_parts(exported_dir, scml_path):
             if source.size != size:
                 raise ValueError(f"{rel}: PNG size {source.size} differs from SCML {size}")
             img = source.convert("RGBA")
-        bb = img.getchannel("A").point(lambda a: 255 if a > 2 else 0).getbbox()
-        if bb is None:
-            bb = (0, 0, 2, 2)
-        l, t, r, b = max(bb[0] - 1, 0), max(bb[1] - 1, 0), min(bb[2] + 1, img.width), min(bb[3] + 1, img.height)
-        if max(r - l, b - t) > ATLAS:
+        left, t, r, b = _crop_box(img)
+        if max(r - left, b - t) > ATLAS:
             raise ValueError(f"{rel}: cropped frame exceeds {ATLAS}px atlas")
-        parts.append(dict(symbol=folder, num=num, path=rel, img=img, px=px, py=py,
-                          rect=(l, t, r, b), crop=img.crop((l, t, r, b))))
+        parts.append(
+            Part(
+                symbol=folder,
+                num=num,
+                path=rel,
+                img=img,
+                px=px,
+                py=py,
+                rect=(left, t, r, b),
+                crop=img.crop((left, t, r, b)),
+            )
+        )
     if not parts:
         raise ValueError(f"No sprite frames in {scml_path}")
     return parts
 
 
-def pack(parts):
+def _crop_box(img: Image.Image) -> tuple[int, int, int, int]:
+    """Return the drawn area of a frame with a pixel of margin (a 2x2 box if it is empty)."""
+    bb = img.getchannel("A").point(lambda a: 255 if a > OPAQUE_ALPHA else 0).getbbox()
+    if bb is None:
+        bb = (0, 0, 2, 2)
+    return (
+        max(bb[0] - 1, 0),
+        max(bb[1] - 1, 0),
+        min(bb[2] + 1, img.width),
+        min(bb[3] + 1, img.height),
+    )
+
+
+def pack(parts: list[Part]) -> list[Atlas]:
     order = sorted(range(len(parts)), key=lambda i: -parts[i]["crop"].height)
-    atlases = []
-    cur = None
+    atlases: list[Atlas] = []
+    cur: Atlas | None = None
     for i in order:
         w, h = parts[i]["crop"].size
         if cur is None or cur["x"] + w > ATLAS:
@@ -86,7 +136,7 @@ def pack(parts):
                 cur["y"] += _r4(cur["row"]) + GAP
                 cur["x"], cur["row"] = 0, 0
             if cur is None or cur["y"] + h > ATLAS:
-                cur = dict(img=Image.new("RGBA", (ATLAS, ATLAS)), x=0, y=0, row=0, used=0)
+                cur = {"img": Image.new("RGBA", (ATLAS, ATLAS)), "x": 0, "y": 0, "row": 0, "used": 0}
                 atlases.append(cur)
         parts[i]["atlas"] = len(atlases) - 1
         parts[i]["at"] = (cur["x"], cur["y"])
@@ -104,7 +154,7 @@ def pack(parts):
 
 
 @contextmanager
-def pending_output(destination):
+def pending_output(destination: Path) -> Iterator[Path]:
     """Publish atomically, inheriting the destination folder's Windows permissions."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     # A file moved out of TemporaryDirectory retains its private ACL on Windows.
@@ -117,32 +167,45 @@ def pending_output(destination):
         pending.unlink(missing_ok=True)
 
 
-def build(exported_dir, scml_path, build_name, out_zip, anim_bin=None):
+def build(
+    exported_dir: Path | str,
+    scml_path: Path | str,
+    build_name: str,
+    out_zip: Path | str,
+    anim_bin: Path | str | None = None,
+) -> tuple[list[Part], list[Atlas]]:
     parts = load_parts(exported_dir, scml_path)
     atlases = pack(parts)
-    symbols = {}
+    symbols: dict[str, list[BuildFrame]] = {}
     for p in parts:
-        W, H = p["img"].size
-        fx, fy = (0.5 - p["px"]) * W, (p["py"] - 0.5) * H
-        x0c, y0c = fx - W / 2.0, fy - H / 2.0
-        l, t, r, b = p["rect"]
+        width, height = p["img"].size
+        fx, fy = (0.5 - p["px"]) * width, (p["py"] - 0.5) * height
+        x0c, y0c = fx - width / 2.0, fy - height / 2.0
+        left, t, r, b = p["rect"]
         aw, ah = atlases[p["atlas"]]["img"].size
         ax, ay = p["at"]
-        u0, u1 = ax / aw, (ax + r - l) / aw
+        u0, u1 = ax / aw, (ax + r - left) / aw
         vt, vb = 1 - ay / ah, 1 - (ay + b - t) / ah
-        X0, X1, Y0, Y1 = x0c + l, x0c + r, y0c + t, y0c + b
+        x0, x1, y0, y1 = x0c + left, x0c + r, y0c + t, y0c + b
         a = float(p["atlas"])
-        verts = [(X0, Y0, 0, u0, vt, a), (X1, Y0, 0, u1, vt, a), (X0, Y1, 0, u0, vb, a),
-                 (X1, Y0, 0, u1, vt, a), (X1, Y1, 0, u1, vb, a), (X0, Y1, 0, u0, vb, a)]
+        verts: list[Vertex] = [
+            (x0, y0, 0, u0, vt, a),
+            (x1, y0, 0, u1, vt, a),
+            (x0, y1, 0, u0, vb, a),
+            (x1, y0, 0, u1, vt, a),
+            (x1, y1, 0, u1, vb, a),
+            (x0, y1, 0, u0, vb, a),
+        ]
         symbols.setdefault(p["symbol"], []).append(
-            dict(num=p["num"], dur=1, x=fx, y=fy, w=float(W), h=float(H), verts=verts))
+            BuildFrame(num=p["num"], dur=1, x=fx, y=fy, w=float(width), h=float(height), verts=verts)
+        )
     sym_list = [(s, sorted(f, key=lambda f: f["num"])) for s, f in symbols.items()]
-    names = ["atlas-%d.tex" % i for i in range(len(atlases))]
-    with tempfile.TemporaryDirectory() as tmp, pending_output(Path(out_zip)) as archive:
-        tmp = Path(tmp)
+    names = [f"atlas-{i}.tex" for i in range(len(atlases))]
+    with tempfile.TemporaryDirectory() as tmp_dir, pending_output(Path(out_zip)) as archive:
+        tmp = Path(tmp_dir)
         write_build(tmp / "build.bin", build_name, names, sym_list)
-        for n, a in zip(names, atlases):
-            write_tex(a["img"], tmp / n)
+        for n, atlas in zip(names, atlases, strict=True):
+            write_tex(atlas["img"], tmp / n)
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
             # Fixed member dates keep rebuilding an unchanged character a no-op.
             files = [(name, tmp / name) for name in ["build.bin", *names]]

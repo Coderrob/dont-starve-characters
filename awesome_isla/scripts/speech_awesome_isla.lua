@@ -192,6 +192,21 @@ return {
     "Let's be friends instead!",
   },
 
+  -- Custom: her pet Tallbird.
+  ANNOUNCE_PET_HATCH = {
+    "It hatched! Hi baby! I'm your mom now!",
+    "Welcome back, birdie! I missed you SO much!",
+    "Peep peep! That means \"hi mom\" in bird.",
+  },
+  ANNOUNCE_PET_EGG = {
+    "Nooo! Birdie! ...Oh! You're an egg again! Phew.",
+    "Don't worry, birdie. I'll keep you warm till you hatch.",
+  },
+  ANNOUNCE_PET_FULL = {
+    "You're full? Okay, I'll save it for later.",
+    "No more rot? More for later, then!",
+  },
+
   DESCRIBE_GENERIC = "I don't know what that is, but it's kinda cool.",
   DESCRIBE_TOODARK = "It's too dark! I don't like it in here!",
   DESCRIBE_SMOLDERING = "Uh oh, it's gonna catch on fire!",
@@ -337,6 +352,25 @@ return {
     TALLBIRD = "Whoa, that bird has super long legs.",
     TALLBIRDEGG = "A giant egg! What's inside?",
     SMALLBIRD = "A baby birdie! It's following me!",
+    AWESOME_ISLA_TALLBIRDEGG = {
+      GENERIC = "My birdie's egg! If I stay right next to it, it'll hatch.",
+      HATCHING = "It's wiggling! Hang on, birdie, I'm right here!",
+    },
+    AWESOME_ISLA_SMALLBIRD = {
+      GENERIC = "My baby birdie! It thinks I'm its mom. I AM its mom.",
+      HUNGRY = "Aww, it's hungry. It only likes rot. Gross, but okay!",
+      STARVING = "My birdie's starving! I need to find rot, quick!",
+    },
+    AWESOME_ISLA_TEENBIRD = {
+      GENERIC = "My birdie's getting so big! Growing up so fast.",
+      HUNGRY = "It's hungry. Time to find some yucky rot!",
+      STARVING = "My birdie's starving! I need to find rot, quick!",
+    },
+    AWESOME_ISLA_TALLBIRD = {
+      GENERIC = "My birdie is all grown up! And it still protects me.",
+      HUNGRY = "It's hungry. Time to find some yucky rot!",
+      STARVING = "My birdie's starving! I need to find rot, quick!",
+    },
     KOALEFANT_SUMMER = "A koalefant! Half koala, half elephant, all cute.",
     KOALEFANT_WINTER = "It's so fluffy!",
     MOLE = "A mole! Peekaboo!",

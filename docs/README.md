@@ -2,8 +2,8 @@
 
 These guides show you how to make a brand-new character for Don't Starve Together, from
 the first idea all the way to playing as them in the game. You don't need to know how to
-code yet. You will copy a character that already works (Awesome Isla), then change it,
-one small step at a time.
+code yet. A tool makes a character that already works, and you change it one small step
+at a time.
 
 ## What you will make
 
@@ -37,8 +37,8 @@ Do them in order. Each guide ends by telling you how to check your work.
 
 1. [Plan your character](1-plan-your-character.md): pick a name, a personality and
    powers, and make the painting.
-2. [Copy a character to start from](2-copy-a-character.md): copy Isla's folder and give
-   everything your character's name.
+2. [Start your character](2-start-your-character.md): make your character's folder with
+   one command, and try them in the game.
 3. [Write the code](3-write-the-code.md): set your character's name, story, stats, powers
    and the things they say.
 4. [Make the art](4-make-the-art.md): turn your painting into game art with the tools.

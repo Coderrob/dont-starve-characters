@@ -1,19 +1,32 @@
 # 4. Make the art
 
 Run these commands from the top of the repository. If you just finished guide 3 inside
-`brave_bea/`, run `cd ..` first. Install the shared tools' dependencies once with Python 3.10 or newer.
-
-```sh
-python -m pip install -r tools/requirements.txt
-```
+`brave_bea/`, run `cd ..` first. If you haven't set up the tools yet, do step 2 of
+[guide 2](2-start-your-character.md) first. Run the tools through uv, as in
+`python -m uv run tools/build.py brave_bea`, so they have the packages they need.
 
 ## Choose how to supply the artwork
 
-Every mod has a `character.json` next to `modmain.lua`. If you copied Isla, replace
-the entire configuration in the new folder before building. Her generator knows the
-exact shapes and positions in her original paintings and would overwrite your sprites.
+Every mod has a `character.json` next to `modmain.lua`. `dst new` makes one that builds
+the portraits from a placeholder drawing (`tools/concept/brave_bea_figure.png`). Change
+it as described below to use your own art.
 
-If you already have finished sprite and menu PNGs, this is the complete configuration.
+Change only the parts you need; don't replace the whole file. The tools keep the `"lua"`
+and `"addons"` parts up to date (the shared code and add-ons your character uses), and
+nothing works right without them.
+
+**The quick way:** for one painting, `dst art` does the setup below for you. It copies the
+pictures into `tools/concept/`, points `character.json` at them, and builds:
+
+```sh
+python -m uv run tools/dst.py art brave_bea --painting ~/Pictures/bea.png --cutout --ghost ~/Pictures/bea_ghost.png
+```
+
+Leave out `--cutout` if the painting already has a see-through background.
+`--head-box auto` picks the face for the small icons by itself; to pick it yourself, give
+four numbers, like `--head-box 100,20,300,230` (see `head_box` below).
+
+If you already have finished sprite and menu PNGs, this is the smallest configuration.
 
 ```json
 {
@@ -81,6 +94,7 @@ python tools/cutout_concept.py brave_bea/brave_bea-concept.PNG brave_bea/tools/c
 
 Optional `head_box` and `ghost_box` values in `ui` crop icons to the head. Each takes
 four pixel coordinates in the resulting image, in left, top, right, bottom order.
+`head_box` can also be `"auto"`, which takes the top of the figure.
 Measure them on your own images. For example, `[0, 0, 500, 600]` takes a 500 by 600
 rectangle starting at the top left.
 
@@ -94,19 +108,22 @@ nameplates, omit `font` and supply `images/names_brave_bea.png` and
 ## Build and verify
 
 ```sh
-python tools/build.py brave_bea
-python tools/verify.py brave_bea
+python -m uv run tools/dst.py build brave_bea
+python -m uv run tools/dst.py verify brave_bea
 ```
 
 The build works in a temporary copy. It checks both animation archives and all UI
 textures before publishing changed files. Verification alone compares the checked-in
 sprite and UI PNGs against the compiled files, including atlas names and animation
 banks. It does not run a character's generator. Run the build after changing settings
-or source paintings.
+or source paintings. If you forget, `dst verify` and `dst doctor` notice: the build saves
+a fingerprint of the art's settings and pictures in `tools/build-stamp.json`, and they
+compare against it.
 
 Use `--all` instead of a character ID to process every top-level folder with a
 `character.json`. A failed character is reported by name. Other characters still run.
 To work on a mod outside this repository, pass its full directory path.
+`python tools/build.py` and `python tools/verify.py` still work on their own, too.
 
 ## Optional custom sprite generator
 

@@ -1,0 +1,6 @@
+{
+  "description": "Slowly regains sanity: points 2 means 2 sanity a minute (a negative number drains it).",
+  "settings": {
+    "points": {"type": "number", "default": "2", "help": "sanity gained each minute"}
+  }
+}

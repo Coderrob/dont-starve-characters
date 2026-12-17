@@ -1,0 +1,21 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    # Windows: the nameplate tests draw with the fonts Windows ships (impact.ttf).
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install the locked packages
+        run: uv sync --locked
+      - name: Formatting, linting, types and tests
+        run: uv run tools/dst.py check
+      - name: Installer tests
+        shell: bash
+        run: bash tests/install_test.sh

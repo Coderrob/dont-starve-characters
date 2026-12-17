@@ -1,7 +1,13 @@
 # 3. Write the code
 
-Now you'll change the copied code so it describes **your** character. You'll edit four
-files. Open your character's folder in your text editor.
+Now you'll change the code `dst new` made so it describes **your** character. It already
+has your character's names everywhere; you'll fill in the story, stats and powers. You'll
+edit four files. Open your character's folder in your text editor.
+
+**The quick way:** `dst set` changes the names, story, stats, speed and voice for you, and
+`dst items` changes the starting items (see [guide 2](2-start-your-character.md)). Ready-made
+powers come as perks: `dst add perk`. Use this guide for anything those don't cover, or to
+see how it works.
 
 **How to edit safely:**
 
@@ -14,7 +20,8 @@ files. Open your character's folder in your text editor.
 
 ## File 1: `modinfo.lua`: the mod's name
 
-This is what players see in the game's **Mods** screen. Change:
+This is what players see in the game's **Mods** screen. It already has the name you
+picked. Change the description, and anything else you like:
 
 ```lua
 name = "Brave Bea"
@@ -110,31 +117,21 @@ Use `"FEMALE"`, `"MALE"`, `"ROBOT"`, `"NEUTRAL"` or `"PLURAL"`.
 
 This file is where the powers live. It's the hardest file, so go slowly.
 
-### Remove Isla's powers you don't want
+### Add powers
 
-Isla's powers are set up near the bottom, in the part that starts with
-`local master_postinit = function(inst)`. Each power has a note above it that starts
-with `--`. To remove a power, delete the lines listed for it.
+For a common power, try a perk first: `dst add perk brave_bea damage --set multiplier=1.25`
+does the "hit harder" power below, and `dst list` shows the others. For anything else,
+write it here.
 
-| To remove... | In `master_postinit`, delete... | In `onbecamehuman`, also delete... |
-| --- | --- | --- |
-| Never gets hungry | the lines under `-- Never starves`, down to `inst:ListenForEvent("hungerdelta", KeepFull)` | `KeepFull(inst)` |
-| No sanity loss | the lines under `-- No sanity drain`, down to `inst:ListenForEvent("sanitydelta", KeepSane)` | `KeepSane(inst)` |
-| Monsters can't hurt her | the 3 lines under `-- No damage from enemies` | nothing |
-| Glows in the dark | nothing | `StartGlow(inst)` |
+Powers are set up near the bottom, in the part that starts with
+`local master_postinit = function(inst)`. Put each new line just under the note
+`-- Powers go here.`
 
-You can leave the functions they used (like `local function KeepFull`) in the file. They
-don't do anything if nothing calls them.
-
-### Add new powers
-
-Put each new line inside `master_postinit`, just above the line `inst.OnLoad = onload`.
-
-**Walk faster or slower.** In `onbecamehuman`, find this line and change the last number.
-`1` is normal speed, `1.25` is a quarter faster, `0.9` is a bit slower:
+**Walk faster or slower.** Near the top, change this number. `1` is normal speed, `1.25`
+is a quarter faster, `0.9` is a bit slower:
 
 ```lua
-inst.components.locomotor:SetExternalSpeedMultiplier(inst, "brave_bea_speed_mod", 1.25)
+local WALK_SPEED = 1.25
 ```
 
 **Get hungry faster or slower.** `1` is normal, `1.5` is hungrier, `0.75` is less hungry:
@@ -160,7 +157,7 @@ inst.components.sanity.night_drain_mult = 2
 This line picks which character's grunts and mumbles yours uses when talking:
 
 ```lua
-inst.soundsname = "wendy"
+inst.soundsname = "wilson"
 ```
 
 Try `"wilson"`, `"willow"`, `"wendy"`, `"wolfgang"`, `"wickerbottom"`, `"woodie"` or
@@ -185,19 +182,17 @@ return {
 - The words on the right, in quotes, are what your character says.
 - Every line ends with a comma.
 
-Change Isla's lines to sound like your character. You don't have to change them all at
-once.
+Change these lines and add more to make them sound like your character. You don't have
+to write them all at once: any line your character doesn't have, the game fills in with
+Wilson's line.
 
-**About the other speech file:** `speech_brave_bea_more.lua` has thousands more lines, all
-in Isla's voice. For now, either keep them, or make your character use the game's normal
-lines instead. To use the normal lines, replace everything in `speech_brave_bea_more.lua`
-with this one line:
+**If your character has a pet:** they say a line when it hatches (`ANNOUNCE_PET_HATCH`),
+when it turns back into an egg (`ANNOUNCE_PET_EGG`), and when it's too full to eat
+(`ANNOUNCE_PET_FULL`). Add those keys here to give them your character's voice:
 
 ```lua
-return {}
+  ANNOUNCE_PET_HATCH = { "Hello, little one!" },
 ```
-
-Any line your character doesn't have, the game fills in with Wilson's line.
 
 ## Check your work
 

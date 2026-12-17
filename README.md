@@ -4,7 +4,7 @@ Custom characters for Don't Starve Together. Each character folder is a complete
 
 | Character | Folder | Who they are |
 | --- | --- | --- |
-| Awesome Isla | [`awesome_isla/`](awesome_isla/) | A kind, excitable ten-year-old with a purple bow. She never gets hungry, monsters can't hurt her, and she glows in the dark. |
+| Awesome Isla | [`awesome_isla/`](awesome_isla/) | A kind, excitable ten-year-old with a purple bow. She never gets hungry, monsters can't hurt her, she glows in the dark, and her pet Tallbird guards her. |
 
 ## Meet the characters
 
@@ -22,6 +22,7 @@ little bit scary, but that's OK: she glows.
 - Monsters can't hurt her. At all.
 - Glows in the dark, like a little torch
 - Stays calm, even when it's spooky
+- Raises a pet Tallbird from an egg. It eats only rot, protects her, and turns back into an egg if it dies
 
 **Favorite color:** purple. **Favorite thing:** her fluffy purple bow.
 **Least favorite thing:** the dark (and bedtime, which is basically the dark).
@@ -80,10 +81,11 @@ both animation archives and compiles the menu artwork. Players can skip this ste
 For development, use Python 3.10+ from the repository root.
 
 ```sh
-python -m pip install -r tools/requirements.txt
-python tools/build.py awesome_isla
-python tools/verify.py awesome_isla
-python -m unittest discover -s tests
+python -m pip install uv     # once
+python -m uv sync            # once, and after the packages in pyproject.toml change
+python -m uv run tools/dst.py build awesome_isla
+python -m uv run tools/dst.py verify awesome_isla
+python -m uv run tools/dst.py check   # formatting, linting, types and tests
 ```
 
 Use `--all` in place of the character name for all configured mods. The
@@ -93,20 +95,24 @@ and custom character artwork.
 ## Adding a new character
 
 **New to making characters?** Follow the step-by-step guides in [`docs/`](docs/README.md).
-They cover planning a character, copying one to start from, the code, the art tools,
-testing and sharing.
+They cover planning a character, starting one with `tools/dst.py new`, the code, the art
+tools, testing and sharing.
 
 The short version, for people who've done it before:
 
-1. Make a new folder at the top of this repository, named after the character
-   (lowercase, with `_` instead of spaces, like `awesome_isla`).
-2. Put the whole mod in it: `modinfo.lua`, `modmain.lua`, `scripts/`, `anim/`, `images/`,
-   `bigportraits/` and the mod icon. Add `character.json` and the source artwork
-   under `exported/` to include it in shared builds.
-3. Give it a `README.md` with a step-by-step setup guide, like the one in `awesome_isla/`.
-4. Copy the top-level `install.sh` into it. It's the same file; it notices it's inside a
-   character folder and installs only that character. When you change `install.sh`, copy it
-   to every character folder again so they stay the same.
+1. Run `python -m uv run tools/dst.py new brave_bea --name "Brave Bea"`. It makes the
+   folder with working code, a placeholder look, `character.json`, a `README.md` and a copy
+   of the top-level `install.sh` (the same file; it notices it's inside a character folder
+   and installs only that character). When you change `install.sh`, copy it to every
+   character folder again so they stay the same (`dst.py doctor` points out old copies).
+   Add `--with pet` or `--with perk:damage` to start with add-ons.
+2. Add features with `python -m uv run tools/dst.py add <kind> brave_bea [preset]` (see
+   `dst.py list`; for example `add pet`, or `add perk brave_bea armor --set share=0.3`), and
+   remove them with `remove`. Each add-on lives in `common/addons/` and its shared code in
+   `common/lua/`.
+3. Change names, story, stats, speed and voice with `dst.py set`, starting items with
+   `dst.py items`, the menu art with `dst.py art`, and the id with `dst.py rename`.
+4. Give it real art (docs/4-make-the-art.md) and powers (docs/3-write-the-code.md).
 5. Add a row for the character to the table above, and a profile under **Meet the characters**
    with its `bigportraits/<character>.png` portrait.
 

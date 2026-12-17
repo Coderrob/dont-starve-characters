@@ -8,8 +8,10 @@ the art, the words and the powers all work.
 In Git Bash, in the `dont-starve-characters` folder, run:
 
 ```sh
-./install.sh --character brave_bea
+python -m uv run tools/dst.py install brave_bea
 ```
+
+(That runs `./install.sh --character brave_bea`, which works too.)
 
 The script finds the game, checks that your character has every file it needs, and copies
 it into the game's `mods` folder. If something is missing, it tells you what and how to
@@ -19,10 +21,14 @@ fix it.
 Add `--yes` so it replaces the old copy without asking:
 
 ```sh
-./install.sh --character brave_bea --yes
+python -m uv run tools/dst.py install brave_bea --yes
 ```
 
 It backs up the old copy first, just in case.
+
+Before installing, `python -m uv run tools/dst.py verify brave_bea` checks your character.
+It tells you if the art is out of date (you changed a picture or setting but didn't
+build), or if an add-on needs refreshing, and gives the command that fixes it.
 
 ## Step 2: Turn the mod on
 
@@ -107,7 +113,8 @@ Useful commands (the numbers are 0 to 1, so `0.5` means half):
 number with the problem, like `brave_bea.lua:42`. Open that file, go to that line, and
 look for a missing quote mark, comma or bracket.
 
-**The character is invisible.** The build name is wrong. Go back to guide 4, step 5.
+**The character is invisible.** The build name is wrong. Go back to guide 4, and run
+`python -m uv run tools/dst.py verify brave_bea` to see what's missing.
 
 **A picture is missing in a menu.** Look at the game's log. It's a text file at:
 

@@ -1,0 +1,9 @@
+{
+  "description": "A pet Tallbird that hatches from a starting egg, eats only rot, guards its owner, grows up, and turns back into its egg when it dies.",
+  "lua": ["lines", "petkit"],
+  "files": {
+    "tallbird_def.lua": "scripts/{{id}}_tallbird_def.lua",
+    "prefab.lua": "scripts/prefabs/{{id}}_tallbird.lua"
+  },
+  "modmain": "modmain.lua"
+}

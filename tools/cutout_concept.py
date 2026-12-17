@@ -7,14 +7,25 @@ is flood-filled from the image border, plus any enclosed pockets of pure
 background colour (between the legs, under the arms). The edge is feathered and
 the grey fringe is un-mixed so the figure sits cleanly on any colour.
 """
+
 import argparse
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+# Mask values used while flood-filling a greyscale working image.
+CANDIDATE = 255  # close enough to the background colour
+REACHED = 128  # background reachable from the border
+POCKET = 100  # the enclosed pocket being measured
 
-def cutout(src):
+BACKGROUND_DISTANCE = 22  # max channel difference from the background colour
+POCKET_DISTANCE = 12  # stricter difference for enclosed pockets
+MIN_POCKET = 150  # smaller enclosed pockets are paint, not background
+EDGE_MIN, EDGE_MAX = 0.02, 0.98  # alpha range of the feathered edge
+
+
+def cutout(src: Path | str) -> Image.Image:
     with Image.open(src) as original:
         im = original.convert("RGB")
     a = np.asarray(im).astype(np.int32)
@@ -24,30 +35,30 @@ def cutout(src):
     dist = np.abs(a - bg).max(axis=2)
 
     # 1. background reachable from the border
-    cand = Image.fromarray(np.where(dist < 22, 255, 0).astype(np.uint8))
+    cand = Image.fromarray(np.where(dist < BACKGROUND_DISTANCE, CANDIDATE, 0).astype(np.uint8))
     for x in range(0, w, 8):
         for y in (0, h - 1):
-            if cand.getpixel((x, y)) == 255:
-                ImageDraw.floodfill(cand, (x, y), 128)
+            if cand.getpixel((x, y)) == CANDIDATE:
+                ImageDraw.floodfill(cand, (x, y), REACHED)
     for y in range(0, h, 8):
         for x in (0, w - 1):
-            if cand.getpixel((x, y)) == 255:
-                ImageDraw.floodfill(cand, (x, y), 128)
+            if cand.getpixel((x, y)) == CANDIDATE:
+                ImageDraw.floodfill(cand, (x, y), REACHED)
     c = np.asarray(cand)
-    bgmask = c == 128
+    bgmask = c == REACHED
 
     # 2. enclosed pockets that are essentially pure background colour
-    tight = Image.fromarray(np.where((dist < 12) & ~bgmask, 255, 0).astype(np.uint8))
+    tight = Image.fromarray(np.where((dist < POCKET_DISTANCE) & ~bgmask, CANDIDATE, 0).astype(np.uint8))
     t = np.asarray(tight).copy()
-    ys, xs = np.nonzero(t == 255)
+    ys, xs = np.nonzero(t == CANDIDATE)
     done = np.zeros_like(t, bool)
-    for y, x in zip(ys, xs):
-        if done[y, x] or tight.getpixel((int(x), int(y))) != 255:
+    for y, x in zip(ys, xs, strict=True):
+        if done[y, x] or tight.getpixel((int(x), int(y))) != CANDIDATE:
             continue
-        ImageDraw.floodfill(tight, (int(x), int(y)), 100)
-        comp = np.asarray(tight) == 100
+        ImageDraw.floodfill(tight, (int(x), int(y)), POCKET)
+        comp = np.asarray(tight) == POCKET
         done |= comp
-        if comp.sum() >= 150:
+        if comp.sum() >= MIN_POCKET:
             bgmask |= comp
         tight.paste(0, mask=Image.fromarray((comp * 255).astype(np.uint8)))
 
@@ -58,7 +69,7 @@ def cutout(src):
 
     # un-mix the grey background out of semi-transparent edge pixels
     rgb = a.astype(np.float32)
-    edge = (al > 0.02) & (al < 0.98)
+    edge = (al > EDGE_MIN) & (al < EDGE_MAX)
     fg = (rgb - bg * (1 - al[..., None])) / np.maximum(al[..., None], 0.02)
     rgb[edge] = np.clip(fg[edge], 0, 255)
     out = np.dstack([rgb, al * 255]).astype(np.uint8)
@@ -66,15 +77,15 @@ def cutout(src):
     return img.crop(img.getbbox())
 
 
-def save_cutout(src, dst):
-    dst = Path(dst)
-    if Path(src).resolve() == dst.resolve():
+def save_cutout(src: Path | str, dst: Path | str) -> None:
+    output = Path(dst)
+    if Path(src).resolve() == output.resolve():
         raise ValueError("The cutout needs a separate output file")
-    dst.parent.mkdir(parents=True, exist_ok=True)
+    output.parent.mkdir(parents=True, exist_ok=True)
     img = cutout(src)
     if not img.width or not img.height:
         raise ValueError(f"No foreground detected in {src}")
-    img.save(dst)
+    img.save(output)
 
 
 if __name__ == "__main__":

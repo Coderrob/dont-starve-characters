@@ -1,8 +1,8 @@
 -- This information tells other players more about the mod
 name = "Awesome Isla"
-description = "Play as Awesome Isla, a kind, bouncy ten-year-old! She never gets hungry, monsters can't hurt her, and she shares everything with her friends. And she glows in the dark like a little torch."
+description = "Play as Awesome Isla, a kind, bouncy ten-year-old! She never gets hungry, monsters can't hurt her, and she shares everything with her friends. And she glows in the dark like a little torch, and raises a rot-eating pet Tallbird that protects her."
 author = "coderrob"
-version = "1.1.7"
+version = "1.2.0"
 
 -- This is the URL name of the mod's thread on the forum; the part after the ? and before the first & in the url
 forumthread = ""
