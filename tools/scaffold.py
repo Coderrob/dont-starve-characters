@@ -131,7 +131,9 @@ def ui_settings(character: str, full_name: str, font: str | None) -> dict[str, o
         "modicon_frame": "@shared/templates/modicon_frame.png",
         "name_lines": name_lines(full_name),
     }
-    return {**settings, "font": font} if font else settings
+    # Another computer may not have this font: it then keeps the nameplates already drawn.
+    font_settings = {"font": font, "reuse_nameplates_if_font_missing": True}
+    return {**settings, **font_settings} if font else settings
 
 
 def write_settings(root: Path, ui_config: Mapping[str, object]) -> None:

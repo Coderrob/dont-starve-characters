@@ -65,7 +65,7 @@ local function Keeper(inst)
   local def = inst._petdef
   local userid = Owner.Of(inst)
   if userid ~= nil then
-    return Owner.FindAdopter(def, userid)
+    return Owner.FindAdopter(def, userid, inst)
   end
   return Owner.Adopter(def, inst, def.egg.near_dist)
 end

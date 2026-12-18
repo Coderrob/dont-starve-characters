@@ -30,6 +30,24 @@ def named_files(root: Path, settings: character.Settings) -> Iterator[Path]:
         yield from existing(root, settings.get(section, {}).values())
 
 
+def shared_files(root: Path, settings: character.Settings) -> Iterator[Path]:
+    """Yield the shared templates and banks the art is made from (`@shared/...`, file or folder)."""
+    banks = {**character.BANKS, **settings.get("banks", {})}
+    for name in [*settings.get("art", {}).values(), *banks.values()]:
+        yield from shared_file_or_folder(root, name)
+
+
+def shared_file_or_folder(root: Path, name: object) -> list[Path]:
+    if not is_shared(name):
+        return []
+    path = character.source(root, name)
+    return files_in(path) if path.is_dir() else as_file(root, name)
+
+
+def is_shared(name: object) -> bool:
+    return isinstance(name, str) and name.startswith(character.SHARED)
+
+
 def existing(root: Path, names: Iterable[object]) -> Iterator[Path]:
     for name in names:
         yield from as_file(root, name)
@@ -56,7 +74,7 @@ def folder_files(root: Path) -> Iterator[Path]:
 def inputs(root: Path, settings: character.Settings) -> list[Path]:
     """Return every file the art is made from (except the stamp itself), sorted."""
     stamp = root / STAMP
-    found = {*named_files(root, settings), *folder_files(root)} - {stamp}
+    found = {*named_files(root, settings), *shared_files(root, settings), *folder_files(root)} - {stamp}
     return sorted(path for path in found if "__pycache__" not in path.parts)
 
 
@@ -77,7 +95,9 @@ def contents(path: Path) -> bytes:
 
 
 def label(root: Path, path: Path) -> str:
-    return path.relative_to(root).as_posix() if path.is_relative_to(root) else path.name
+    """Name PATH by where it is: in the character, else in the repository (shared templates)."""
+    base = root if path.is_relative_to(root) else character.REPO
+    return path.relative_to(base).as_posix() if path.is_relative_to(base) else path.name
 
 
 def write_stamp(root: Path, settings: character.Settings) -> None:

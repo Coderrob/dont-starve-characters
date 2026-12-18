@@ -104,6 +104,11 @@ class New(Scratch):
         self.assertEqual(character.config(root)["ui"]["head_box"], "auto")
         self.assertIn("Next: python -m uv run tools/dst.py build brave_bea", self.out)
 
+    def test_a_recorded_font_may_be_missing_elsewhere(self) -> None:
+        made = scaffold.ui_settings("bea", "Bea", "impact.ttf")
+        self.assertEqual((made["font"], made["reuse_nameplates_if_font_missing"]), ("impact.ttf", True))
+        self.assertNotIn("reuse_nameplates_if_font_missing", scaffold.ui_settings("bea", "Bea", None))
+
     def test_name_lines(self) -> None:
         self.assertEqual(edit.name_lines("Bea"), ["BEA"])
         self.assertEqual(edit.name_lines("Brave Little Bea"), ["BRAVE LITTLE", "BEA"])
@@ -635,6 +640,21 @@ class Commands(Scratch):
             second, [str(self.repo / "install.sh"), "--character", "brave_bea", "--dry-run", "--yes"]
         )
 
+    def test_install_options_keep_their_values(self) -> None:
+        for argv, chosen, options in (
+            (
+                ["install", "--game-dir", "C:/Games/DST", "--dry-run"],
+                None,
+                ["--game-dir", "C:/Games/DST", "--dry-run"],
+            ),
+            (["install", "bea", "--log-file", "x.log"], "bea", ["--log-file", "x.log"]),
+            (["install"], None, []),
+        ):
+            args = dst.parse(argv)
+            self.assertEqual((args.character, args.options), (chosen, options), argv)
+        with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()):
+            dst.parse(["install", "--dry-run", "--help"])
+
     def test_install_passes_on_failure_and_needs_bash(self) -> None:
         with patch("subprocess.run", return_value=MagicMock(returncode=3)):
             self.assertEqual(self.run_dst("install"), 3)
@@ -732,6 +752,12 @@ class Stamp(Scratch):
         stamp.write_stamp(root, settings)
         moved_head = {**settings, "ui": {**settings["ui"], "head_box": [1, 2, 3, 4]}}
         self.assertNotEqual(stamp.problems(root, moved_head), [])
+
+    def test_shared_templates_and_banks_count(self) -> None:
+        found = {path.as_posix() for path in stamp.inputs(ISLA, character.config(ISLA))}
+        self.assertTrue(any("/templates/esctemplate_parts/" in path for path in found))
+        self.assertTrue(any("/templates/ghost_parts/" in path for path in found))
+        self.assertTrue(any(path.endswith("/templates/player_anim.bin") for path in found))
 
     def test_line_endings_dont_count(self) -> None:
         root = self.new()

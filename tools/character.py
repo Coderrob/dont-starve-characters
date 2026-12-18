@@ -12,6 +12,7 @@ import lua_libs
 
 TOOLS = Path(__file__).resolve().parent
 REPO = TOOLS.parent
+SHARED = "@shared/"  # names a file under tools/, shared by every character
 BANKS = {"player": "@shared/templates/player_anim.bin", "ghost": "@shared/templates/ghost_anim.bin"}
 SECTIONS = {"id", "banks", "art", "ui", "cutout", "lua", "addons"}
 
@@ -87,8 +88,8 @@ def local(root: Path, name: object) -> Path:
 
 
 def source(root: Path, name: object) -> Path:
-    if isinstance(name, str) and name.startswith("@shared/"):
-        return local(TOOLS, name.removeprefix("@shared/"))
+    if isinstance(name, str) and name.startswith(SHARED):
+        return local(TOOLS, name.removeprefix(SHARED))
     return local(root, name)
 
 

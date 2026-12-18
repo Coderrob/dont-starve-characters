@@ -32,15 +32,29 @@ local function RemoveIfExtra(def, userid, egg)
   end
 end
 
+local function RemoveExtraEggs(player, def, userid)
+  for _, egg in ipairs(EggsHeldBy(player, def.egg.name)) do
+    RemoveIfExtra(def, userid, egg)
+  end
+end
+
+-- A player loading in gets their userid on "setowner": check their eggs then.
+local function TakeBackWhenNamed(player, def)
+  local function OnNamed()
+    player:RemoveEventCallback("setowner", OnNamed)
+    RemoveExtraEggs(player, def, Owner.UserId(player))
+  end
+  player:ListenForEvent("setowner", OnNamed)
+end
+
 -- Takes back the eggs PLAYER holds if their userid already has another pet or egg.
 local function TakeBackExtraEggs(player, def)
   local userid = Owner.UserId(player)
   if userid == nil then
+    TakeBackWhenNamed(player, def)
     return
   end
-  for _, egg in ipairs(EggsHeldBy(player, def.egg.name)) do
-    RemoveIfExtra(def, userid, egg)
-  end
+  RemoveExtraEggs(player, def, userid)
 end
 
 local function GiveEgg(inst, def)

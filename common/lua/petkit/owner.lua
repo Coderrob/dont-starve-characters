@@ -59,24 +59,28 @@ function Owner.HasPet(def, player)
   return player.components.leader:CountFollowers(def.pet_tag) > 0
 end
 
-function Owner.CanAdopt(def, player)
-  return Owner.IsOwnerType(def, player) and not Owner.HasPet(def, player)
+-- Whether PLAYER may take EGG: they're the right character, with no pet following them
+-- and no other pet or egg of this kind anywhere in the world (a player has only one).
+function Owner.CanAdopt(def, player, egg)
+  return Owner.IsOwnerType(def, player)
+    and not Owner.HasPet(def, player)
+    and Owner.HasNoOtherClaim(def, player, egg)
 end
 
-local function IfCanAdopt(def, player)
-  return Owner.CanAdopt(def, player) and player or nil
+local function IfCanAdopt(def, player, egg)
+  return Owner.CanAdopt(def, player, egg) and player or nil
 end
 
--- The player with USERID, if they are online, the right character, and have no pet yet.
-function Owner.FindAdopter(def, userid)
-  return IfCanAdopt(def, Owner.Find(def, userid))
+-- The player with USERID, if they are online, the right character, and EGG is theirs to take.
+function Owner.FindAdopter(def, userid, egg)
+  return IfCanAdopt(def, Owner.Find(def, userid), egg)
 end
 
--- A living player near INST who could adopt an unclaimed egg (right character, no pet yet).
-function Owner.Adopter(def, inst, dist)
-  local x, y, z = inst.Transform:GetWorldPosition()
+-- A living player near EGG (an unclaimed one) who could adopt it.
+function Owner.Adopter(def, egg, dist)
+  local x, y, z = egg.Transform:GetWorldPosition()
   for _, player in ipairs(FindPlayersInRange(x, y, z, dist, true)) do
-    if Owner.CanAdopt(def, player) then
+    if Owner.CanAdopt(def, player, egg) then
       return player
     end
   end
@@ -118,6 +122,13 @@ function Owner.HasClaim(def, userid, except)
     end
   end
   return false
+end
+
+-- Whether PLAYER has a userid (a player still loading in has none yet) and owns no pet or
+-- egg of this kind other than EXCEPT.
+function Owner.HasNoOtherClaim(def, player, except)
+  local userid = Owner.UserId(player)
+  return userid ~= nil and not Owner.HasClaim(def, userid, except)
 end
 
 return Owner

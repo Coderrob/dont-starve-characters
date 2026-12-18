@@ -554,12 +554,27 @@ def parser() -> argparse.ArgumentParser:
 
 
 def parse(argv: Sequence[str] | None) -> argparse.Namespace:
-    """Parse ARGV. Options dst doesn't know are passed on by install, and refused by the rest."""
-    main_parser = parser()
-    args, extra = main_parser.parse_known_args(argv)
-    if extra and args.command != "install":
-        main_parser.error(f"unrecognized arguments: {' '.join(extra)}")
-    args.options = extra
+    """Parse ARGV. Options after `install` (and its character) go to install.sh; the rest refuse them."""
+    words = list(sys.argv[1:] if argv is None else argv)
+    if words[:1] == ["install"]:
+        return parse_install(words[1:])
+    args = parser().parse_args(words)
+    args.options = []
+    return args
+
+
+def leading_name(words: list[str]) -> list[str]:
+    """Return [the first word] when it's a name, not an option."""
+    return words[:1] if words and not words[0].startswith("-") else []
+
+
+def parse_install(words: list[str]) -> argparse.Namespace:
+    """Take the character only from right after `install`, so `--game-dir PATH` keeps its PATH."""
+    named = leading_name(words)
+    options = words[len(named) :]
+    wants_help = ["--help"] if {"-h", "--help"} & set(options) else []
+    args = parser().parse_args(["install", *named, *wants_help])
+    args.options = options
     return args
 
 
