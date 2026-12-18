@@ -1,0 +1,19 @@
+{
+  "description": "Draws enemies: creatures that can fight turn on the character when near. Players' followers, pets and companions (Chester, Glommer, tamed beefalo, Abigail) never do.",
+  "settings": {
+    "radius": {
+      "type": "number",
+      "default": "8",
+      "help": "how near a creature must be to turn on the character (4 is about one tile), from 1 to 30",
+      "minimum": 1,
+      "maximum": 30
+    },
+    "period": {
+      "type": "number",
+      "default": "2",
+      "help": "seconds between checks for nearby creatures, from 0.5 to 30",
+      "minimum": 0.5,
+      "maximum": 30
+    }
+  }
+}

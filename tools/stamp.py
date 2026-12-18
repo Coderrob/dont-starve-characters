@@ -21,6 +21,10 @@ ART_FOLDERS = ("exported", "tools")
 
 
 def art_settings(settings: character.Settings) -> str:
+    """Return the art-related character.json settings as stable JSON text.
+
+    Shared Lua and add-ons are left out.
+    """
     return json.dumps({key: value for key, value in settings.items() if key not in NOT_ART}, sort_keys=True)
 
 
@@ -38,6 +42,10 @@ def shared_files(root: Path, settings: character.Settings) -> Iterator[Path]:
 
 
 def shared_file_or_folder(root: Path, name: object) -> list[Path]:
+    """Return the files of the shared template NAME, or none if NAME isn't a shared one.
+
+    A shared name may be a single file or a whole folder.
+    """
     if not is_shared(name):
         return []
     path = character.source(root, name)
@@ -45,10 +53,12 @@ def shared_file_or_folder(root: Path, name: object) -> list[Path]:
 
 
 def is_shared(name: object) -> bool:
+    """Return whether NAME is a string naming something under @shared/."""
     return isinstance(name, str) and name.startswith(character.SHARED)
 
 
 def existing(root: Path, names: Iterable[object]) -> Iterator[Path]:
+    """Yield the files that NAMES refer to and that exist."""
     for name in names:
         yield from as_file(root, name)
 
@@ -63,10 +73,12 @@ def as_file(root: Path, name: object) -> list[Path]:
 
 
 def files_in(folder: Path) -> list[Path]:
+    """Return every file under FOLDER."""
     return [path for path in folder.rglob("*") if path.is_file()]
 
 
 def folder_files(root: Path) -> Iterator[Path]:
+    """Yield the files in the character's art folders (exported and tools)."""
     for folder in ART_FOLDERS:
         yield from files_in(root / folder)
 
@@ -79,6 +91,7 @@ def inputs(root: Path, settings: character.Settings) -> list[Path]:
 
 
 def fingerprint(root: Path, settings: character.Settings) -> str:
+    """Return a short fingerprint of the art settings and the contents of every art input file."""
     digest = hashlib.sha256(art_settings(settings).encode())
     for path in inputs(root, settings):
         digest.update(label(root, path).encode() + b"\0" + contents(path))
@@ -101,6 +114,7 @@ def label(root: Path, path: Path) -> str:
 
 
 def write_stamp(root: Path, settings: character.Settings) -> None:
+    """Write the current fingerprint to the character's build stamp file."""
     write(root / STAMP, json.dumps({"art": fingerprint(root, settings)}, indent=2) + "\n")
 
 

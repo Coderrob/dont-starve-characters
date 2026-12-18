@@ -86,10 +86,12 @@ def _alpha(img: Image.Image) -> NDArray[np.uint8]:
 
 
 def silhouette(img: Image.Image) -> NDArray[np.bool_]:
+    """Return a mask of the pixels that are mostly opaque (alpha above 128)."""
     return _alpha(img) > 128
 
 
 def erode(mask: NDArray[np.bool_], px: int) -> NDArray[np.bool_]:
+    """Return the mask shrunk by PX pixels on every side."""
     if px <= 0:
         return mask
     m = Image.fromarray((mask * 255).astype(np.uint8), "L").filter(ImageFilter.MinFilter(px * 2 + 1))
@@ -113,20 +115,24 @@ def flatten(img: Image.Image, color: Color, px: int = 3) -> tuple[Image.Image, N
 
 
 def shade_px(img: Image.Image, mask: NDArray[np.bool_], factor: float) -> Image.Image:
+    """Return the image with the colour of the masked pixels multiplied by FACTOR (below 1 darkens)."""
     a = np.asarray(img).copy().astype(np.float32)
     a[mask, :3] = np.clip(a[mask, :3] * factor, 0, 255)
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
 def darker(c: Color, f: float = 0.62) -> tuple[int, ...]:
+    """Return the colour with each channel scaled down by F."""
     return tuple(int(v * f) for v in c)
 
 
 def lighter(c: Color, f: float = 0.35) -> tuple[int, ...]:
+    """Return the colour moved F of the way toward white."""
     return tuple(int(v + (255 - v) * f) for v in c)
 
 
 def bbox(mask: NDArray[np.bool_]) -> Box | None:
+    """Return the (left, top, right, bottom) of the mask's set pixels, or None if it is empty."""
     ys, xs = np.nonzero(mask)
     if not len(xs):
         return None
@@ -137,13 +143,17 @@ def bbox(mask: NDArray[np.bool_]) -> Box | None:
 # supersampled overlay, clipped to a mask
 # --------------------------------------------------------------------------- #
 class Layer:
+    """A transparent drawing layer, drawn at a higher resolution then shrunk, to put strokes on a sprite."""
+
     def __init__(self, size: tuple[int, int], seed: int = 0) -> None:
+        """Make an empty layer for an image of SIZE; SEED sets the random jitter."""
         self.size = size
         self.r = random.Random(seed)  # noqa: S311 - seeded jitter so the art is reproducible, not security
         self.img = Image.new("RGBA", (size[0] * SS, size[1] * SS))
         self.d = ImageDraw.Draw(self.img)
 
     def line(self, pts: Sequence[Point], color: Color, width: float = 1.4, alpha: int = 255) -> None:
+        """Draw a smooth line through PTS (in sprite pixels)."""
         self.d.line(
             [(x * SS, y * SS) for x, y in pts],
             fill=(*color, alpha),
@@ -152,9 +162,11 @@ class Layer:
         )
 
     def poly(self, pts: Sequence[Point], color: Color, alpha: int = 255) -> None:
+        """Draw a filled polygon through PTS (in sprite pixels)."""
         self.d.polygon([(x * SS, y * SS) for x, y in pts], fill=(*color, alpha))
 
     def apply(self, img: Image.Image, mask: NDArray[np.bool_]) -> Image.Image:
+        """Return a copy of IMG with this layer drawn on top, only where MASK is set."""
         lay = self.img.resize(self.size, Image.Resampling.LANCZOS)
         a = np.asarray(lay).copy()
         a[:, :, 3] = (a[:, :, 3].astype(np.float32) * mask).astype(np.uint8)
@@ -217,6 +229,7 @@ def volume(
 
 
 def column_bottoms(mask: NDArray[np.bool_]) -> dict[int, tuple[int, int]]:
+    """Return, for each column of the mask, its top-most and bottom-most set rows."""
     out = {}
     for x in range(mask.shape[1]):
         ys = np.nonzero(mask[:, x])[0]
@@ -274,6 +287,7 @@ def folds(  # noqa: PLR0913 - a drawing recipe's knobs; from_bottom is keyword-o
     *,
     from_bottom: bool = True,
 ) -> Image.Image:
+    """Return the image with N short curved fold lines drawn in the mask, from the bottom (or top)."""
     bb = bbox(mask)
     if bb is None:
         return img
@@ -369,6 +383,7 @@ def skirt(img: Image.Image, idx: int, grey: Color) -> Image.Image:
 
 
 def sleeve_upper(img: Image.Image, idx: int, maroon: Color, maroon_lt: Color) -> Image.Image:
+    """Draw the upper sleeve: flat maroon with a raglan seam stitched down the arm, then hatched shading."""
     img, m = flatten(img, maroon)
     bb = bbox(m)
     if bb is None:
@@ -407,6 +422,7 @@ def sleeve_lower(img: Image.Image, idx: int, pivot: Point, maroon: Color, maroon
 
 
 def hand(img: Image.Image, idx: int, skin: Color) -> Image.Image:
+    """Draw a hand in the skin colour with shaded right side and a knuckle crease."""
     m = interior(img, 2)
     img = volume(img, m, skin, idx + 100, hatching=None)
     # soft shading toward the right side for roundness
@@ -460,6 +476,7 @@ def foot(img: Image.Image, idx: int, shoe: Color) -> Image.Image:
 
 
 def leg(img: Image.Image, idx: int, legging: Color) -> Image.Image:
+    """Draw a leg in the legging colour with hatching, a knee crease and a light edge stroke."""
     m = interior(img, 2)
     bb = bbox(m)
     if bb is None:

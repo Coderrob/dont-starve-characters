@@ -1,0 +1,19 @@
+{
+  "description": "Loves fish: fish and fish dishes fill up and cheer up more than other food. bonus 1.5 is half as much again.",
+  "settings": {
+    "bonus": {
+      "type": "number",
+      "default": "1.5",
+      "help": "hunger and sanity from fish, compared to normal (1 is normal), from 1 to 5",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "sanity": {
+      "type": "number",
+      "default": "5",
+      "help": "extra sanity from every fish food, on top of the bonus, from 0 to 50",
+      "minimum": 0,
+      "maximum": 50
+    }
+  }
+}

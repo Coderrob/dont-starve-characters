@@ -1,0 +1,45 @@
+{
+  "description": "A bow, arrows and quiver only this character can craft: the bow (1 Rope, 3 Twigs) shoots like a blow dart, using one arrow (1 Twigs, 1 Crow Feather, 1 Flint make 4) per shot from the quiver (1 Pig Skin, 1 Rope) worn on the body. Arrows hit harder the closer the target.",
+  "files": {
+    "bow_def.lua": "scripts/{{id}}_bow_def.lua",
+    "prefab.lua": "scripts/prefabs/{{id}}_bow.lua"
+  },
+  "settings": {
+    "damage": {
+      "type": "number",
+      "default": "34",
+      "help": "an arrow's damage at the longest range (a Spear does 34)",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "close_bonus": {
+      "type": "number",
+      "default": "0.25",
+      "help": "extra damage at point blank, fading to none at the longest range: 0.25 is a quarter more",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "range": {
+      "type": "number",
+      "default": "12",
+      "help": "how far the bow shoots (a Blow Dart reaches 8)",
+      "minimum": 4,
+      "maximum": 20
+    },
+    "uses": {
+      "type": "integer",
+      "default": "100",
+      "help": "shots before the bow breaks",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "arrows": {
+      "type": "integer",
+      "default": "4",
+      "help": "arrows one craft makes (a whole number)",
+      "minimum": 1,
+      "maximum": 20
+    }
+  },
+  "speech": ["DESCRIBE.{{ID}}_BOW", "DESCRIBE.{{ID}}_ARROW", "DESCRIBE.{{ID}}_QUIVER"]
+}

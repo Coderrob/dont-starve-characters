@@ -14,7 +14,10 @@ from verify_build import load_zip, render_frame
 
 
 class IslaAssets(unittest.TestCase):
+    """Tests for Awesome Isla's built files."""
+
     def test_shock_sockets_stay_dark_and_opaque(self) -> None:
+        """Check that the eye sockets in the shocked head frames stay dark and opaque."""
         build, atlases = load_zip(ROOT / "anim/awesome_isla.zip")
         symbols = {name: frames for _, name, frames in build["symbols"]}
         for name in ("headbase", "headbase_hat"):
@@ -33,12 +36,14 @@ class IslaAssets(unittest.TestCase):
                     self.assertLess(max(red[1], green[1], blue[1]), 40)
 
     def test_release(self) -> None:
+        """Check that Isla's build verifies with the expected frame, UI texture and Lua counts."""
         self.assertEqual(
             verify(ROOT, character.config(ROOT)),
             "verified 219 frames and 12 UI textures and atlases, and 7 shared Lua files",
         )
 
     def test_ui_names(self) -> None:
+        """Check that Isla's name and portrait images map to the expected textures."""
         assets = ui.assets(ROOT, ROOT.name)
         for prefix in ("names_", "names_gold_"):
             self.assertEqual(assets[ROOT / "images" / (prefix + "awesome_isla.png")], "awesome_isla.tex")

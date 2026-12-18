@@ -25,6 +25,8 @@ class Frame(TypedDict):
 
 
 class Build(TypedDict):
+    """A decoded build.bin: its version, name, atlas names, symbols with their frames, and all vertices."""
+
     version: int
     name: str
     atlases: list[str]
@@ -45,6 +47,7 @@ class BuildFrame(TypedDict):
 
 
 def kleihash(s: str) -> int:
+    """Return the 32-bit hash Klei uses for names in build files, taken over the lower-case text."""
     h = 0
     for c in s.lower():
         h = (ord(c) + (h << 6) + (h << 16) - h) & 0xFFFFFFFF
@@ -52,6 +55,7 @@ def kleihash(s: str) -> int:
 
 
 def read_build(path: Path | str) -> Build:
+    """Read and decode the build.bin file at PATH."""
     return decode_build(Path(path).read_bytes())
 
 

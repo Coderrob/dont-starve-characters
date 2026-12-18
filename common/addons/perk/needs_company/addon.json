@@ -1,0 +1,19 @@
+{
+  "description": "Needs company at night: alone at night (no other living player within radius) loses extra sanity; with company, nothing extra.",
+  "settings": {
+    "points": {
+      "type": "number",
+      "default": "5",
+      "help": "extra sanity lost each minute while alone at night, from 0 to 100",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "radius": {
+      "type": "number",
+      "default": "12",
+      "help": "how near another player must be to count as company (4 is about one tile), from 1 to 40",
+      "minimum": 1,
+      "maximum": 40
+    }
+  }
+}

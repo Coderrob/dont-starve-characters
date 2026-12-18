@@ -44,7 +44,7 @@ local master_postinit = function(inst)
   inst.starting_inventory = start_inv[TheNet:GetServerGameMode()] or start_inv.default
 
   -- Choose which sounds this character will play
-  inst.soundsname = "wilson"
+  inst.soundsname = "{{voice}}"
 
   -- Stats
   inst.components.health:SetMaxHealth(TUNING.{{ID}}_HEALTH)

@@ -1,0 +1,17 @@
+{
+  "description": "A trap basket only this character can craft (6 Cut Grass, 2 Twigs, 1 Rope): the game's Trap, but thrown. A creature a Trap can catch is caught where it's hit; otherwise the basket lands as a set Trap.",
+  "files": {
+    "trap_basket_def.lua": "scripts/{{id}}_trap_basket_def.lua",
+    "prefab.lua": "scripts/prefabs/{{id}}_trap_basket.lua"
+  },
+  "settings": {
+    "range": {
+      "type": "number",
+      "default": "8",
+      "help": "how far it can be thrown (a Boomerang reaches 12)",
+      "minimum": 2,
+      "maximum": 16
+    }
+  },
+  "speech": ["DESCRIBE.{{ID}}_TRAP_BASKET"]
+}

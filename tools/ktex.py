@@ -186,6 +186,7 @@ def write_tex(img: Image.Image, path: Path | str, *, mips: bool = True) -> None:
 
 
 def unpremultiply(img: Image.Image) -> Image.Image:
+    """Return the image with colours divided back by alpha, undoing premultiplied alpha."""
     arr = np.asarray(img.convert("RGBA")).astype(np.float32)
     a = arr[:, :, 3:4]
     arr[:, :, :3] = np.where(a > 0, arr[:, :, :3] * 255.0 / np.maximum(a, 1), 0)

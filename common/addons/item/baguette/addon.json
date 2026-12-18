@@ -1,0 +1,24 @@
+{
+  "description": "A stale baguette only this character can craft (3 Seeds, 1 Ash) and starts with one: a spear-like weapon, so stale it hits half again as hard as a spear.",
+  "files": {
+    "baguette_def.lua": "scripts/{{id}}_baguette_def.lua",
+    "prefab.lua": "scripts/prefabs/{{id}}_baguette.lua"
+  },
+  "settings": {
+    "damage": {
+      "type": "number",
+      "default": "51",
+      "help": "damage per hit (a Spear does 34)",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "uses": {
+      "type": "integer",
+      "default": "150",
+      "help": "hits before it crumbles (a Spear lasts 150)",
+      "minimum": 1,
+      "maximum": 1000
+    }
+  },
+  "speech": ["DESCRIBE.{{ID}}_BAGUETTE"]
+}

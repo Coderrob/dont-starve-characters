@@ -8,6 +8,11 @@ import character
 
 
 def generate(root: Path) -> None:
+    """Run the character's own art generator (named in character.json) to draw its sprites.
+
+    `@shared/` paths in the art settings are resolved first, then the generator's
+    `generate(root, art)` is called.
+    """
     art = character.config(root)["art"]
     module = character.local(root, "tools/" + art.pop("generator") + ".py")
     for key, value in art.items():

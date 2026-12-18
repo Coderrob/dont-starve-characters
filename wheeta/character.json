@@ -1,0 +1,41 @@
+{
+  "id": "wheeta",
+  "ui": {
+    "figure": "tools/concept/wheeta_figure.png",
+    "head_box": [0, 0, 985, 1075],
+    "ghost": "tools/concept/ghost_portrait.png",
+    "portrait_frame": "@shared/templates/bigportrait_frame.png",
+    "modicon_frame": "@shared/templates/modicon_frame.png",
+    "name_lines": ["WHEETA"],
+    "font": "impact.ttf",
+    "reuse_nameplates_if_font_missing": true
+  },
+  "addons": {
+    "item baguette": {
+      "files": {
+        "scripts/wheeta_baguette_def.lua": "a4b5169fead2fbd7",
+        "scripts/prefabs/wheeta_baguette.lua": "32947b6d8bca44b4"
+      },
+      "settings": {
+        "damage": "51",
+        "uses": "150"
+      }
+    },
+    "item rock_disguise": {
+      "files": {
+        "scripts/wheeta_rock_disguise_def.lua": "d0357a982e3318f8",
+        "scripts/prefabs/wheeta_rock_disguise.lua": "b7611f5386903be1"
+      },
+      "settings": {
+        "rocks": "3"
+      }
+    },
+    "perk enemy_magnet": {
+      "files": {},
+      "settings": {
+        "radius": "8",
+        "period": "2"
+      }
+    }
+  }
+}

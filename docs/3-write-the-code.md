@@ -23,7 +23,8 @@ see how it works.
 ## File 1: `modinfo.lua`: the mod's name
 
 This is what players see in the game's **Mods** screen. It already has the name you
-picked. Change the description, and anything else you like:
+picked. Change the description (or use `dst set brave_bea --description "..."`), and
+anything else you like:
 
 ```lua
 name = "Brave Bea"
@@ -83,7 +84,8 @@ Two tricks:
 ### The "about me" panel
 
 `CHARACTER_ABOUTME` is your short story. `CHARACTER_BIOS` has the favorite and least
-favorite things. Change only the words in quotes:
+favorite things. Change only the words in quotes, or let the tool do it:
+`dst set brave_bea --about "..." --bio "Favorite Color: Green." --bio "Favorite Thing: ..."`.
 
 ```lua
 STRINGS.CHARACTER_ABOUTME.brave_bea = "Bea is twelve and has never been scared of anything."
@@ -193,17 +195,35 @@ Change these lines and add more to make them sound like your character. You don'
 to write them all at once: any line your character doesn't have, the game fills in with
 Wilson's line.
 
-**If your character has a pet:** they say a line when it hatches (`ANNOUNCE_PET_HATCH`),
-when it turns back into an egg (`ANNOUNCE_PET_EGG`), and when it's too full to eat
-(`ANNOUNCE_PET_FULL`). Add those keys here to give them your character's voice:
+**Add-ons say things too.** A pet says a line when it hatches (`ANNOUNCE_PET_HATCH`), the
+bow has a description (`DESCRIBE.BRAVE_BEA_BOW`), the fishing perk cheers a bonus fish
+(`ANNOUNCE_BONUS_FISH`), and so on. Each add-on fills in its own line until you write
+yours here:
 
 ```lua
   ANNOUNCE_PET_HATCH = { "Hello, little one!" },
+  DESCRIBE = {
+    BRAVE_BEA_BOW = "Never misses. Well, hardly ever.",
+  },
 ```
+
+To see how much your character says in its own words, and which add-on lines are still
+the add-on's:
+
+```sh
+python -m uv run tools/dst.py speech brave_bea
+python -m uv run tools/dst.py speech brave_bea --game-dir "C:/Program Files (x86)/Steam/steamapps/common/Don't Starve Together" --missing
+```
+
+With `--game-dir` (the game's folder, the one with `data/` in it) it also counts how many
+of Wilson's lines your character has, by group (`DESCRIBE`, `ANNOUNCE`, `ACTIONFAIL`, ...),
+and `--missing` lists the ones it doesn't have yet, so you can pick some to write. One
+line for a thing (`EVERGREEN = "A tree!"`) covers all its states (burnt, chopped, ...).
 
 ## Check your work
 
 - [ ] `modinfo.lua` has your mod's name and description.
+- [ ] `dst next brave_bea` lists no "write its own text" or speech step.
 - [ ] `modmain.lua` has your character's names, story, stats and starting items.
 - [ ] Your character's powers are the ones you planned.
 - [ ] Every file still has all its quote marks, commas and brackets.

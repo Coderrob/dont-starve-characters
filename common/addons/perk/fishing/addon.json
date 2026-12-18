@@ -1,0 +1,21 @@
+{
+  "description": "A better, faster angler: with a fishing rod at a pond, fish bite much sooner, and each catch may bring a bonus fish. Ocean fishing is unchanged.",
+  "lua": ["lines"],
+  "settings": {
+    "wait": {
+      "type": "number",
+      "default": "0.4",
+      "help": "how long until a fish bites, compared to normal (0.5 is twice as fast), from 0.05 to 1",
+      "minimum": 0.05,
+      "maximum": 1
+    },
+    "bonus_chance": {
+      "type": "number",
+      "default": "0.3",
+      "help": "the chance each pond catch brings a second fish, from 0 to 1",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "speech": ["ANNOUNCE_BONUS_FISH"]
+}

@@ -1,0 +1,11 @@
+<spriter_data scml_version="1.0">
+  <folder id="0" name="ground">
+    <file id="0" name="ground/ground-0.png" width="192" height="192" pivot_x="0.5" pivot_y="0.5" />
+  </folder>
+  <folder id="1" name="swap_body">
+    <file id="0" name="swap_body/swap_body-0.png" width="236" height="236" pivot_x="0.5" pivot_y="0.5" />
+    <file id="1" name="swap_body/swap_body-1.png" width="236" height="236" pivot_x="0.5" pivot_y="0.5" />
+    <file id="2" name="swap_body/swap_body-2.png" width="236" height="236" pivot_x="0.5" pivot_y="0.5" />
+    <file id="3" name="swap_body/swap_body-3.png" width="236" height="236" pivot_x="0.5" pivot_y="0.5" />
+  </folder>
+</spriter_data>

@@ -1,0 +1,21 @@
+{
+  "description": "Fights with fish: the character (and no one else) can hold a live fish (pond fish, eel or any sea fish) as a club. Each hit uses up some of the fish's freshness.",
+  "lua": ["lines"],
+  "settings": {
+    "damage": {
+      "type": "number",
+      "default": "20",
+      "help": "damage of each fish slap (a spear does 34), from 0 to 200",
+      "minimum": 0,
+      "maximum": 200
+    },
+    "spoil_per_hit": {
+      "type": "number",
+      "default": "0.05",
+      "help": "share of the fish's freshness each hit uses up (0.05 is 20 hits from fresh to spoiled), from 0 to 1",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "speech": ["ANNOUNCE_FISH_SLAP_EQUIP"]
+}

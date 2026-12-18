@@ -298,6 +298,7 @@ class FaceBuilder:
         template0: Image.Image,
         pivot0: Point,
     ) -> None:
+        """Work out where each face feature sits in frame 0, and where the template's eyes are."""
         self.k, self.face_scale = float(k), float(face_scale)
         self.f = concept_face.features()
         self.at: dict[str, Point] = {}  # feature centre in frame-0 face-local coords

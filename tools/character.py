@@ -88,12 +88,20 @@ def local(root: Path, name: object) -> Path:
 
 
 def source(root: Path, name: object) -> Path:
+    """Return the file or folder NAME refers to.
+
+    A shared name (`@shared/...`) is looked up in tools/, any other one inside the mod.
+    """
     if isinstance(name, str) and name.startswith(SHARED):
         return local(TOOLS, name.removeprefix(SHARED))
     return local(root, name)
 
 
 def _check_sections(path: Path, data: Settings) -> None:
+    """Check the sections of character.json other than id, lua and addons.
+
+    Each must be an object, and the banks must be the known ones.
+    """
     for section in data.keys() - {"id", "lua", "addons"}:
         if not isinstance(data[section], dict):
             raise ValueError(f"{path}: {section} must be an object")  # noqa: TRY004 - every config error is a ValueError
@@ -102,6 +110,7 @@ def _check_sections(path: Path, data: Settings) -> None:
 
 
 def _check_cutout(root: Path, step: Settings) -> None:
+    """Check the "cutout" section has just a source and a PNG output, both safe paths."""
     if step.keys() != {"source", "output"}:
         raise ValueError("cutout requires source and output paths")
     source(root, step["source"])
@@ -111,12 +120,14 @@ def _check_cutout(root: Path, step: Settings) -> None:
 
 
 def _check_art(art: Settings) -> None:
+    """Check the "art" section names its generator as a Python module name."""
     generator = art.get("generator")
     if not isinstance(generator, str) or not generator.isidentifier():
         raise ValueError("art.generator must name a local Python module in the mod's tools/")
 
 
 def _check_ui(path: Path, options: Settings) -> None:
+    """Check the "ui" section has a figure and ghost and no unknown settings."""
     if not {"figure", "ghost"} <= options.keys():
         raise ValueError("ui requires figure and ghost images, or omit ui for finished PNGs")
     if options.keys() - UI_SETTINGS:
@@ -145,6 +156,7 @@ def format_settings(data: Settings) -> str:
 
 
 def formatted(value: object, indent: str) -> str:
+    """Return VALUE as JSON text at INDENT, using the character.json layout."""
     if isinstance(value, dict) and value:
         return formatted_object(value, indent)
     if isinstance(value, list) and not is_flat(value):
@@ -153,10 +165,12 @@ def formatted(value: object, indent: str) -> str:
 
 
 def is_flat(items: list[object]) -> bool:
+    """Return whether ITEMS holds no lists or objects."""
     return not any(isinstance(item, (dict, list)) for item in items)
 
 
 def formatted_object(value: dict[str, object], indent: str) -> str:
+    """Return the object VALUE as JSON text with one key per line."""
     inner = indent + "  "
     lines = [
         f"{inner}{json.dumps(key, ensure_ascii=False)}: {formatted(item, inner)}"
@@ -166,6 +180,7 @@ def formatted_object(value: dict[str, object], indent: str) -> str:
 
 
 def formatted_list(items: list[object], indent: str) -> str:
+    """Return the list ITEMS as JSON text with one item per line."""
     inner = indent + "  "
     return "[\n" + ",\n".join(inner + formatted(item, inner) for item in items) + f"\n{indent}]"
 
@@ -204,7 +219,19 @@ def check_settings(root: Path, data: Settings) -> Settings:
     return data
 
 
+def item_sources(root: Path) -> Iterator[Path]:
+    """Find item rigs supplied alongside character-specific Lua art bindings."""
+    if (root / "scripts" / f"{root.name}_item_art.lua").is_file():
+        for folder in sorted((root / "tools/items").glob(f"{root.name}_*")):
+            if folder.is_dir() and ID.fullmatch(folder.name):
+                yield folder
+
+
 def builds(root: Path, settings: Settings) -> Iterator[tuple[Path, Path, Path]]:
+    """Yield (art folder, zip to write, animation bank) for each build.
+
+    That is the player, the ghost and each item rig. Each bank is checked.
+    """
     for kind, default in BANKS.items():
         name = root.name if kind == "player" else f"ghost_{root.name}_build"
         bank = source(root, settings.get("banks", {}).get(kind, default))
@@ -212,6 +239,12 @@ def builds(root: Path, settings: Settings) -> Iterator[tuple[Path, Path, Path]]:
             if stream.read(4) != b"ANIM":
                 raise ValueError(f"Invalid {kind} animation bank: {bank}")
         yield root / "exported" / name, root / "anim" / (name + ".zip"), bank
+    for folder in item_sources(root):
+        bank = folder / "anim.bin"
+        with bank.open("rb") as stream:
+            if stream.read(4) != b"ANIM":
+                raise ValueError(f"Invalid item animation bank: {bank}")
+        yield folder, root / "anim" / (folder.name + ".zip"), bank
 
 
 Action = Callable[[Path, Settings], object]
@@ -245,6 +278,10 @@ def resolve(name: str) -> Path:
 
 
 def cli(action: Action, description: str | None) -> int:
+    """Run ACTION from the command line and return the exit code.
+
+    It runs on one character, or on all of them with --all.
+    """
     parser = argparse.ArgumentParser(description=description)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("character", nargs="?", help="character ID or path to a mod directory")

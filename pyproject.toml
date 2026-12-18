@@ -34,9 +34,9 @@ select = ["ALL"]
 ignore = [
     # Formatting is ruff format's job; these rules fight it.
     "COM812", "ISC001",
-    # Docstrings: one style (summary on the first line), and not required on every function.
-    # Small helpers are named for what they do; a docstring that repeats the name adds nothing.
-    "D100", "D101", "D102", "D103", "D104", "D105", "D107", "D203", "D213",
+    # Docstrings: one style (summary on the first line). Every class, function and method has
+    # one (D101-D107 are on); modules and packages may rely on the file's own name.
+    "D100", "D104", "D203", "D213",
     # The tools are command-line programs: printing is their output.
     "T201",
     # tools/ and tests/ are folders of scripts, not packages.
@@ -55,6 +55,9 @@ ignore = [
 # A character's art generator is tuned to one painting: its numbers are pixel positions,
 # colour thresholds and template frame numbers, each explained by the comment beside it.
 "awesome_isla/tools/*" = ["PLR2004"]
+# Still being written: the concept slicer and its tests get their docstrings when it settles.
+"tools/slice_concept.py" = ["D101", "D102", "D103", "D105", "D107"]
+"tests/test_slice_concept.py" = ["D101", "D102", "D103", "D105", "D107"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "pep257"
@@ -65,7 +68,7 @@ convention = "pep257"
 python_version = "3.10"
 strict = true
 # A character's own art generator (<character>/tools) imports the shared tools/ modules.
-mypy_path = ["tools", "awesome_isla/tools"]
+mypy_path = ["tools", "tests", "awesome_isla/tools"]
 files = ["tools", "tests", "awesome_isla/tools"]
 explicit_package_bases = true
 warn_unreachable = true

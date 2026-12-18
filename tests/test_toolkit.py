@@ -20,13 +20,17 @@ from verify import check_registration, verify
 
 
 class Toolkit(unittest.TestCase):
+    """Tests for the build and verify tools on small generated mods."""
+
     def setUp(self) -> None:
+        """Create a temporary repository with one small mod."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.repo = Path(tmp.name).resolve()
         self.root = self.make_mod("brave_bea")
 
     def make_mod(self, name: str) -> Path:
+        """Create a mod folder with a one-sprite rig per build and placeholder UI images, and return it."""
         root = self.repo / name
         root.mkdir()
         (root / "character.json").write_text(json.dumps({"id": name}), encoding="utf-8")
@@ -45,6 +49,7 @@ class Toolkit(unittest.TestCase):
         return root
 
     def test_cli_finished_art(self) -> None:
+        """Check that build.py and verify.py run from the command line and catch stale files."""
         # No character plugin, custom font or concept painting required.
         for script in ("build", "verify"):
             run = subprocess.run(  # noqa: S603 - fixed argument list: this Python running the toolkit's own scripts
@@ -64,6 +69,7 @@ class Toolkit(unittest.TestCase):
             verify(self.root, config)
 
     def test_generated_ui_and_custom_bank(self) -> None:
+        """Check that UI images come from the painting and that a custom bank goes into the ghost archive."""
         root = self.root
         bank = root / "custom.bin"
         bank.write_bytes(b"ANIM custom")
@@ -82,6 +88,7 @@ class Toolkit(unittest.TestCase):
             self.assertEqual(icon.getpixel((64, 64)), (255, 165, 0, 255))
 
     def test_failed_build_preserves_previous_release(self) -> None:
+        """Check that a build that fails leaves the earlier release files untouched and writes no new ones."""
         previous = self.root / "anim/brave_bea.zip"
         previous.parent.mkdir()
         previous.write_bytes(b"previous")
@@ -92,6 +99,7 @@ class Toolkit(unittest.TestCase):
         self.assertFalse((self.root / "anim/ghost_brave_bea_build.zip").exists())
 
     def test_registration_requires_an_active_asset_declaration(self) -> None:
+        """Check that only a real Asset line registers an asset, not a comment or another call."""
         (self.root / "modinfo.lua").write_text("icon = 'modicon.tex'")
         main = self.root / "modmain.lua"
         declaration = "Asset( 'ATLAS', 'images/avatar.xml' )"
@@ -103,6 +111,7 @@ class Toolkit(unittest.TestCase):
         check_registration(self.root, paths)
 
     def test_all_discovers_only_configured_folders_and_reports_failures(self) -> None:
+        """Check that --all runs for each character folder, skips others and exits 1 when one fails."""
         bad = self.make_mod("broken")
         (bad / "character.json").write_text('{"id":"wrong"}')
         other = self.make_mod("second")
@@ -120,6 +129,7 @@ class Toolkit(unittest.TestCase):
         self.assertEqual(seen, [self.root, other])
 
     def test_bad_config(self) -> None:
+        """Check that invalid character.json settings are rejected with ValueError."""
         extras: list[dict[str, object]] = [
             {"id": "wrong"},
             {"cutout": {"source": "in.png", "output": "../out.png"}},

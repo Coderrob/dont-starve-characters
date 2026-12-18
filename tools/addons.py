@@ -22,14 +22,14 @@ anything has changed.
 import hashlib
 import json
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TypedDict, cast
 
 import character
 import lua_libs
-from templates import fill, fill_file
+from templates import fill, fill_file, unescape_lua
 from textfiles import newline_of, read, subfolders, with_newlines, write
 
 ADDONS = Path(__file__).resolve().parents[1] / "common" / "addons"
@@ -41,6 +41,7 @@ BEGIN = (
 END = "-- [end add-on: {kind} {preset}]"
 INSTALLED = re.compile(r"^-- \[dst add-on: (\w+) (\w+)\]", re.MULTILINE)
 NUMBER = re.compile(r"-?\d+(\.\d+)?")
+WHOLE = re.compile(r"-?\d+")
 INFINITY = float("inf")
 
 
@@ -61,6 +62,7 @@ class Manifest(TypedDict, total=False):
     lua: list[str]  # shared libraries it needs (common/lua/<name>)
     files: dict[str, str]  # template file -> where it goes in the character
     settings: dict[str, Setting]
+    speech: list[str]  # the speech keys it gives lines to, like ANNOUNCE_X or DESCRIBE.{{ID}}_Y
 
 
 @dataclass(frozen=True)
@@ -77,20 +79,24 @@ class Plan:
 
 
 def kinds() -> list[str]:
+    """Return the names of the add-on kinds under common/addons."""
     return subfolders(ADDONS)
 
 
 def presets(kind: str) -> list[str]:
+    """Return the names of the presets available for the add-on KIND."""
     return subfolders(ADDONS / kind)
 
 
 def preset_folder(kind: str, preset: str) -> Path:
+    """Return the folder of a preset, raising ValueError if the preset doesn't exist."""
     if preset not in presets(kind):
         raise ValueError(f"no {kind} preset {preset!r}; choose from {presets(kind) or 'none'}")
     return ADDONS / kind / preset
 
 
 def manifest(kind: str, preset: str) -> Manifest:
+    """Return a preset's addon.json, read from disk."""
     return cast("Manifest", json.loads(read(preset_folder(kind, preset) / "addon.json")))
 
 
@@ -111,16 +117,31 @@ def key(kind: str, preset: str) -> str:
 
 
 def check_setting(name: str, value: str, setting: Setting) -> None:
-    if setting.get("type") == "number":
-        check_number(name, value, setting)
+    """Check VALUE against the setting's "type": "number", or "integer" for whole numbers."""
+    CHECKERS.get(setting.get("type", ""), accept)(name, value, setting)
+
+
+def accept(_name: str, _value: str, _setting: Setting) -> None:
+    """Write settings of other types as given."""
+
+
+def check_integer(name: str, value: str, setting: Setting) -> None:
+    """Check VALUE is a whole number inside the setting's limits, or raise ValueError."""
+    if not WHOLE.fullmatch(value):
+        raise ValueError(f"setting {name} must be a whole number, like 3 (got {value!r})")
+    check_number(name, value, setting)
 
 
 def check_number(name: str, value: str, setting: Setting) -> None:
+    """Check VALUE is a number inside the setting's minimum and maximum, or raise ValueError."""
     if not NUMBER.fullmatch(value):
         raise ValueError(f"setting {name} must be a number, like 1.5 (got {value!r})")
     low, high = setting.get("minimum", -INFINITY), setting.get("maximum", INFINITY)
     if not low <= float(value) <= high:
         raise ValueError(f"setting {name} must be from {low:g} to {high:g} (got {value})")
+
+
+CHECKERS: dict[str, Callable[[str, str, Setting], None]] = {"number": check_number, "integer": check_integer}
 
 
 def chosen_settings(details: Manifest, saved: Mapping[str, str], given: Mapping[str, str]) -> dict[str, str]:
@@ -133,20 +154,24 @@ def chosen_settings(details: Manifest, saved: Mapping[str, str], given: Mapping[
 
 
 def refuse_unknown(given: Mapping[str, str], known: Mapping[str, Setting]) -> None:
+    """Raise ValueError if GIVEN has a setting name the add-on doesn't take."""
     unknown = sorted(given.keys() - known.keys())
     if unknown:
         raise ValueError(f"unknown settings {unknown}; this add-on takes {sorted(known) or 'none'}")
 
 
 def only_known(saved: Mapping[str, str], known: Mapping[str, Setting]) -> dict[str, str]:
+    """Return the saved settings that the add-on still takes, dropping any it no longer has."""
     return {name: value for name, value in saved.items() if name in known}
 
 
 def defaults(known: Mapping[str, Setting]) -> dict[str, str]:
+    """Return each setting's default value, keyed by setting name."""
     return {name: setting.get("default", "") for name, setting in known.items()}
 
 
 def check_settings(chosen: Mapping[str, str], known: Mapping[str, Setting]) -> None:
+    """Check every chosen setting against its definition, raising ValueError on the first bad one."""
     for name, value in chosen.items():
         check_setting(name, value, known[name])
 
@@ -159,10 +184,6 @@ def in_game_name(root: Path) -> str:
     pattern = rf'^STRINGS\.NAMES\.{root.name.upper()}\s*=\s*"((?:[^"\\]|\\.)*)"'
     found = re.search(pattern, read(root / "modmain.lua"), re.MULTILINE)
     return unescape_lua(found.group(1)) if found else root.name.replace("_", " ").title()
-
-
-def unescape_lua(text: str) -> str:
-    return re.sub(r"\\(.)", lambda match: {"n": "\n", "r": "\r"}.get(match.group(1), match.group(1)), text)
 
 
 def values(root: Path, chosen: Mapping[str, str]) -> dict[str, str]:
@@ -182,16 +203,19 @@ def records(settings: character.Settings) -> dict[str, Any]:
 
 
 def is_records(found: object) -> bool:
+    """Return whether FOUND is a dict of well-formed add-on records."""
     return isinstance(found, dict) and all(is_record(entry) for entry in found.values())
 
 
 def is_record(entry: object) -> bool:
+    """Return whether ENTRY is a dict whose "files" and "settings" parts, if present, are dicts."""
     return isinstance(entry, dict) and all(
         isinstance(entry.get(part, {}), dict) for part in ("files", "settings")
     )
 
 
 def record(settings: character.Settings, kind: str, preset: str) -> dict[str, Any]:
+    """Return the saved record for one add-on in SETTINGS, or an empty dict if it isn't recorded."""
     return cast("dict[str, Any]", records(settings).get(key(kind, preset), {}))
 
 
@@ -229,6 +253,7 @@ def render_block(kind: str, preset: str, fills: Mapping[str, str], newline: str)
 
 
 def has_begin(text: str, kind: str, preset: str) -> bool:
+    """Return whether TEXT contains the add-on's begin marker line."""
     return f"-- [dst add-on: {kind} {preset}]" in text
 
 
@@ -244,6 +269,7 @@ def has_block(text: str, kind: str, preset: str) -> bool:
 
 
 def ends_with_newline(text: str) -> str:
+    """Return TEXT ending with a line break (empty text is returned as is)."""
     return text if text.endswith("\n") or not text else text + newline_of(text)
 
 
@@ -255,30 +281,47 @@ def with_block(text: str, block: str, kind: str, preset: str) -> str:
 
 
 def without_block(text: str, kind: str, preset: str) -> str:
+    """Return TEXT with the add-on's block, and the line break before it, removed."""
     return block_pattern(kind, preset).sub("", text, count=1)
 
 
 def current_block(text: str, kind: str, preset: str) -> str | None:
+    """Return the add-on's block as it is in TEXT, or None if there is none."""
     found = block_pattern(kind, preset).search(text)
     return found.group(0).lstrip("\r\n") if found else None
 
 
 def installed(root: Path) -> list[tuple[str, str]]:
-    """Return the add-ons in ROOT's modmain.lua, as (kind, preset) pairs."""
-    return sorted(set(INSTALLED.findall(read(root / "modmain.lua"))))
+    """Return the add-ons in ROOT's modmain.lua, as (kind, preset) pairs.
+
+    An art-only project, with no modmain.lua yet, has none.
+    """
+    main = root / "modmain.lua"
+    return sorted(set(INSTALLED.findall(read(main)))) if main.is_file() else []
 
 
 # --------------------------------------------------------------------------- files
+
+
+def item_art_module(root: Path, preset: str) -> str:
+    """Opt in per item when both the character's bindings and this item's build exist."""
+    module = f"{root.name}_item_art"
+    if root / "tools/items" / f"{root.name}_{preset}" in character.item_sources(root):
+        return module
+    return ""
 
 
 def planned_files(root: Path, kind: str, preset: str, fills: Mapping[str, str]) -> dict[Path, str]:
     """Return the add-on's files for ROOT: where each goes, mapped to its text."""
     folder = preset_folder(kind, preset)
     files = manifest(kind, preset).get("files", {}).items()
+    if kind == "item":
+        fills = {"item_art_module": item_art_module(root, preset), **fills}
     return {root / fill(target, fills): fill_file(target, read(folder / src), fills) for src, target in files}
 
 
 def relative(root: Path, path: Path) -> str:
+    """Return PATH relative to ROOT, with forward slashes, as character.json stores it."""
     return path.relative_to(root).as_posix()
 
 
@@ -289,6 +332,7 @@ def is_ours(root: Path, path: Path, made: str, written: Mapping[str, str]) -> bo
 
 
 def is_edited(root: Path, path: Path, made: str, written: Mapping[str, str]) -> bool:
+    """Return whether PATH exists and was changed by hand since the add-on wrote it."""
     return path.is_file() and not is_ours(root, path, made, written)
 
 
@@ -298,6 +342,7 @@ def hand_edited(root: Path, files: Mapping[Path, str], written: Mapping[str, str
 
 
 def report(template: str, root: Path, paths: Iterable[Path]) -> list[str]:
+    """Return one report line per path, filling the path (relative to ROOT) into TEMPLATE."""
     return [template.format(relative(root, path)) for path in paths]
 
 
@@ -332,10 +377,12 @@ def used_libraries(texts: Iterable[str], mod: str, names: Sequence[str]) -> list
 
 
 def merged(first: Sequence[str], more: Sequence[str]) -> list[str]:
+    """Return FIRST followed by the names in MORE that it doesn't already have."""
     return [*first, *(name for name in more if name not in first)]
 
 
 def without_key(settings: character.Settings, name: str) -> character.Settings:
+    """Return SETTINGS without the key NAME."""
     return {other: value for other, value in settings.items() if other != name}
 
 
@@ -347,6 +394,7 @@ def inserted(settings: character.Settings, name: str, value: object, after: str)
 
 
 def replaced(settings: character.Settings, name: str, value: object) -> character.Settings:
+    """Return SETTINGS with NAME's value replaced, keeping the key order."""
     return {other: value if other == name else old for other, old in settings.items()}
 
 
@@ -412,6 +460,7 @@ def kept_files(root: Path, files: Mapping[Path, str], saved: Mapping[str, Any], 
 
 
 def without_paths(files: Mapping[Path, str], skip: Sequence[Path]) -> dict[Path, str]:
+    """Return FILES without the paths listed in SKIP."""
     return {path: text for path, text in files.items() if path not in skip}
 
 
@@ -425,6 +474,7 @@ def new_record(
 
 
 def same(path: Path, text: str) -> bool:
+    """Return whether PATH exists and already holds TEXT (ignoring line endings)."""
     return path.is_file() and unix(read(path)) == unix(text)
 
 
@@ -434,6 +484,7 @@ def changed(writes: Mapping[Path, str]) -> list[Path]:
 
 
 def require_block(root: Path, text: str, kind: str, preset: str) -> None:
+    """Raise ValueError if ROOT's modmain.lua doesn't have the add-on's block."""
     if not has_block(text, kind, preset):
         raise ValueError(f"{root.name} has no {kind} {preset}")
 
@@ -444,6 +495,7 @@ def deletable(files: Iterable[Path], kept: Sequence[Path]) -> list[Path]:
 
 
 def existing(paths: Iterable[Path]) -> list[Path]:
+    """Return the paths that are existing files."""
     return [path for path in paths if path.is_file()]
 
 
@@ -552,10 +604,15 @@ def missing_files(root: Path, kind: str, preset: str) -> list[str]:
 
 
 def known(kind: str, preset: str) -> bool:
+    """Return whether PRESET is an add-on preset of KIND."""
     return preset in presets(kind)
 
 
 def addon_problems(root: Path, kind: str, preset: str, main_text: str) -> list[str]:
+    """Return what's wrong with one installed add-on.
+
+    That is an unknown preset, an out-of-date block or missing files.
+    """
     if not known(kind, preset):
         return [f"unknown add-on {kind} {preset} in modmain.lua"]
     return stale_block(root, kind, preset, main_text) + missing_files(root, kind, preset)
@@ -568,6 +625,7 @@ def problems(root: Path) -> list[str]:
 
 
 def block_problems(root: Path, main_text: str) -> list[str]:
+    """Return the problems of every add-on block found in MAIN_TEXT."""
     return [
         problem
         for kind, preset in installed(root)
