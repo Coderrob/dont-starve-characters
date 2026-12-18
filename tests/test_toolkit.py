@@ -126,6 +126,9 @@ class Toolkit(unittest.TestCase):
             {"art": {"generator": "../file"}},
             {"bank": {}},
             {"ui": {}},
+            {"lua": "petkit"},
+            {"lua": ["petkit", "petkit"]},
+            {"lua": ["nope"]},
         ]
         for extra in extras:
             with self.subTest(extra=extra), self.assertRaises(ValueError):

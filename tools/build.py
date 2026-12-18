@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
+import addons
 import build_anim
 import character
 import lua_libs
@@ -77,6 +78,9 @@ def outputs(root: Path, settings: character.Settings) -> Iterator[Path]:
 def build(root: Path, settings: character.Settings) -> str:
     # Work in isolation. A bad face frame or font must not leave half a mod
     # rebuilt. Only publish known outputs after the complete validation pass.
+    missing = addons.library_problems(root, settings.get("lua", []))
+    if missing:
+        raise ValueError("; ".join(missing))
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp).resolve() / root.name
         shutil.copytree(root, stage, ignore=shutil.ignore_patterns(".git", "__pycache__"))

@@ -54,7 +54,7 @@ local STRINGS = GLOBAL.STRINGS
 local TUNING = GLOBAL.TUNING
 
 -- Stats and starting inventory. Defined here (not in the prefab) so the lobby's
--- character select screen can show them. Wilson has 150 of each.
+-- character select screen can show them. Wilson has 150 health, 150 hunger and 200 sanity.
 TUNING.{{ID}}_HEALTH = 150
 TUNING.{{ID}}_HUNGER = 150
 TUNING.{{ID}}_SANITY = 200

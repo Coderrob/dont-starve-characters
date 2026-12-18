@@ -3,7 +3,7 @@
 Run these commands from the top of the repository. If you just finished guide 3 inside
 `brave_bea/`, run `cd ..` first. If you haven't set up the tools yet, do step 2 of
 [guide 2](2-start-your-character.md) first. Run the tools through uv, as in
-`python -m uv run tools/build.py brave_bea`, so they have the packages they need.
+`python -m uv run tools/dst.py build brave_bea`, so they have the packages they need.
 
 ## Choose how to supply the artwork
 
@@ -22,17 +22,17 @@ pictures into `tools/concept/`, points `character.json` at them, and builds:
 python -m uv run tools/dst.py art brave_bea --painting ~/Pictures/bea.png --cutout --ghost ~/Pictures/bea_ghost.png
 ```
 
-Leave out `--cutout` if the painting already has a see-through background.
+Leave out `--cutout` if the painting already has a see-through background. The ghost
+picture needs a see-through background too. The pictures are copied to
+`tools/concept/brave_bea_painting.png` and `brave_bea_ghost.png` (and the cut-out figure
+is saved as `brave_bea_cutout.png`), so you can delete the originals. If something is
+wrong, `dst art` changes nothing and says why.
 `--head-box auto` picks the face for the small icons by itself; to pick it yourself, give
 four numbers, like `--head-box 100,20,300,230` (see `head_box` below).
 
-If you already have finished sprite and menu PNGs, this is the smallest configuration.
-
-```json
-{
-  "id": "brave_bea"
-}
-```
+If you already have finished sprite and menu PNGs, the art tools need only the `"id"`
+line. Remove the `"cutout"` and `"ui"` sections, and leave everything else (like
+`"lua"` and `"addons"`) as it is.
 
 The ID must match the folder name. Use lowercase letters, digits and underscores,
 starting with a letter. The toolkit derives both build names, the atlas names and
@@ -63,8 +63,8 @@ checks every PNG in them.
 
 For a painting on a flat background, you can ask the toolkit to remove the background
 and make the portraits, icons and nameplates. Put your painted ghost on a transparent
-background in `tools/concept/ghost.png` inside the mod. Use this configuration in place
-of the minimal one.
+background in `tools/concept/ghost.png` inside the mod. Add these `cutout` and `ui`
+sections to your `character.json` (keep `id`, `lua` and `addons` as they are):
 
 ```json
 {
@@ -89,19 +89,23 @@ For an already transparent figure, omit `cutout` and point `ui.figure` to that P
 To check the background removal on its own, run this command.
 
 ```sh
-python tools/cutout_concept.py brave_bea/brave_bea-concept.PNG brave_bea/tools/concept/figure.png
+python -m uv run tools/cutout_concept.py brave_bea/brave_bea-concept.PNG brave_bea/tools/concept/figure.png
 ```
 
 Optional `head_box` and `ghost_box` values in `ui` crop icons to the head. Each takes
 four pixel coordinates in the resulting image, in left, top, right, bottom order.
-`head_box` can also be `"auto"`, which takes the top of the figure.
+`head_box` can also be `"auto"`, which takes the top of the figure. That needs a figure
+with a see-through background; for a painting with a background, use `--cutout` or give
+the four numbers.
 Measure them on your own images. For example, `[0, 0, 500, 600]` takes a 500 by 600
 rectangle starting at the top left.
 
 Choose an installed font by filename or give a path to a local font. For hand-drawn
 nameplates, omit `font` and supply `images/names_brave_bea.png` and
 `images/names_gold_brave_bea.png`. Choose one or two lines of text. The optional
-`grey_paper` and `gold_paper` settings accept RGB arrays. If you leave out the entire
+`grey_paper` and `gold_paper` settings accept RGB arrays. With
+`"reuse_nameplates_if_font_missing": true`, a computer without the font keeps the
+nameplate PNGs it already has instead of failing the build. If you leave out the entire
 `ui` section, supply all twelve PNGs in the layout of the copied mod, including
 `modicon.png`. The toolkit compiles them without redrawing them.
 
@@ -123,7 +127,7 @@ compare against it.
 Use `--all` instead of a character ID to process every top-level folder with a
 `character.json`. A failed character is reported by name. Other characters still run.
 To work on a mod outside this repository, pass its full directory path.
-`python tools/build.py` and `python tools/verify.py` still work on their own, too.
+`python -m uv run tools/build.py` and `tools/verify.py` still work on their own, too.
 
 ## Optional custom sprite generator
 

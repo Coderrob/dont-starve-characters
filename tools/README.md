@@ -14,6 +14,19 @@ python -m uv run tools/dst.py check                   # formatting, linting, typ
 
 `build.py` and `verify.py` also run on their own, with a character id, `--all`, or a path.
 
+| `dst` exit status | Meaning |
+| --- | --- |
+| 0 | It worked. |
+| 1 | A character failed to build or verify (each is reported by name, and the rest still run), a `check` gate failed, or `doctor` found a problem. |
+| 2 | The command couldn't run: a bad name or option, an unknown add-on, a hand-edited line `set` can't find. Nothing was changed. |
+| other | `install` passes on `install.sh`'s own status. |
+
+`dst verify` (and `doctor`, for every character) checks:
+- the builds and menu art match their sources, and a build has been made since the art's settings or pictures last changed (`tools/build-stamp.json`);
+- each add-on's block in `modmain.lua` matches its preset, and each of its files is there;
+- the shared Lua copies are up to date, and every library the code requires is listed in `"lua"`;
+- the character's `install.sh` is the same as the top-level one.
+
 | Module | What it does |
 | --- | --- |
 | `dst.py` | The command line: `new`, `add`, `remove`, `set`, `items`, `art`, `rename`, `list`, `build`, `verify`, `install`, `doctor`, `check`. |
@@ -31,15 +44,18 @@ python -m uv run tools/dst.py check                   # formatting, linting, typ
 ## Inputs and outputs
 
 `character.json` is a developer file. The installer leaves it out of a normal install.
-The only required setting is `id`, matching the mod folder name.
+The art tools need only `id`, matching the mod folder name. `dst add` and `remove` keep
+`lua` and `addons` up to date; don't remove or hand-edit them.
 
 | Setting | Behavior when present | When omitted |
 | --- | --- | --- |
+| `id` | Names the builds, atlases and textures; must equal the folder name | Required |
 | `cutout` | Extract the foreground from `source` to `output` | Use existing images |
 | `art` | Run the mod's `tools/<generator>.py` to generate sprites | Compile existing exports |
 | `banks` | Override `player` or `ghost` with a path to an ANIM binary | Use `@shared/templates/player_anim.bin` and `@shared/templates/ghost_anim.bin` |
 | `ui` | Create portraits and icons from `figure` and `ghost` | Compile the twelve existing UI PNGs |
 | `lua` | Copy the listed shared Lua libraries from `common/lua/` into the mod | No shared Lua |
+| `addons` | Written by `dst add`/`remove`, one entry per add-on, like `"perk damage": {"settings": {"multiplier": "1.5"}}` or `"pet tallbird": {"files": {"scripts/brave_bea_tallbird_def.lua": "<fingerprint>"}}`. `settings` remembers `--set` values; `files` holds a fingerprint of each file as `dst` wrote it, so `add` and `remove` can tell your edits apart (`--force` overrides) | No add-ons |
 
 Paths are relative to the mod. Prefix shared inputs with `@shared/` to resolve them
 under this directory. Keep source artwork in the mod's `tools/concept/` folder so
@@ -60,9 +76,9 @@ Gameplay code that more than one character can use lives in `common/lua/<library
 for example [`petkit`](../common/lua/petkit/README.md) for pets. A mod has to work on
 its own, and DST shares one `require` path between all enabled mods, so each mod gets
 its own copy under its own name. For `"lua": ["petkit"]` in `brave_bea/character.json`,
-`build.py` writes `brave_bea/scripts/brave_bea_petkit/` and turns `require "petkit/pet"`
+`dst build` writes `brave_bea/scripts/brave_bea_petkit/` and turns `require "petkit/pet"`
 into `require "brave_bea_petkit/pet"`. It also removes copies the mod no longer lists.
-`verify.py` fails when a copy is missing, edited by hand, or stale. Edit `common/lua/`,
+`dst verify` fails when a copy is missing, edited by hand, or stale. Edit `common/lua/`,
 then rebuild. Every Lua function must stay below cyclomatic complexity 4
 (`tests/test_lua_complexity.py`).
 
@@ -110,5 +126,5 @@ you supply a new one. The toolkit publishes sprite PNGs and SCML in the two expo
 folders and generated PNGs in `tools/concept/`. Keep private helper images elsewhere.
 UI output filenames and atlas element names come from `ui.assets(root, character)`.
 
-For a single rig, see `python tools/build_anim.py --help` and
-`python tools/verify_build.py --help`.
+For a single rig, see `python -m uv run tools/build_anim.py --help` and
+`python -m uv run tools/verify_build.py --help`.

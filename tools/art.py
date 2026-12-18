@@ -40,17 +40,58 @@ def box_numbers(value: str) -> list[int]:
         raise ValueError(
             f"--head-box: use auto, or LEFT,TOP,RIGHT,BOTTOM like 100,20,300,230 (got {value!r})"
         )
-    return [int(number) for number in value.split(",")]
+    return ordered_box([int(number) for number in value.split(",")], value)
+
+
+def ordered_box(box: list[int], value: str) -> list[int]:
+    left, top, right, bottom = box
+    if left >= right or top >= bottom:
+        raise ValueError(
+            f"--head-box: LEFT must be less than RIGHT, and TOP less than BOTTOM (got {value!r})"
+        )
+    return box
 
 
 def copy_in(root: Path, picture: Path, name: str) -> str:
     """Copy PICTURE into the character as NAME (keeping its extension). Returns its path in the mod."""
     if not picture.is_file():
         raise ValueError(f"no picture at {picture}")
-    relative = f"{CONCEPT}/{name}{picture.suffix.lower()}"
+    relative = target(picture, name)
     (root / relative).parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(picture, root / relative)
+    if picture.resolve() != (root / relative).resolve():
+        shutil.copyfile(picture, root / relative)
     return relative
+
+
+def target(picture: Path, name: str) -> str:
+    return f"{CONCEPT}/{name}{picture.suffix.lower()}"
+
+
+def targets(root: Path, pictures: Pictures) -> list[Path]:
+    """Return the files `art` may write: character.json and the copied pictures."""
+    named = ((pictures.painting, "painting"), (pictures.ghost, "ghost"))
+    copies = [root / target(picture, f"{root.name}_{kind}") for picture, kind in named if picture is not None]
+    return [root / "character.json", *copies]
+
+
+Snapshot = dict[Path, bytes | None]
+
+
+def snapshot(paths: list[Path]) -> Snapshot:
+    return {path: path.read_bytes() if path.is_file() else None for path in paths}
+
+
+def restore(saved: Snapshot) -> None:
+    """Put back the files in SAVED as they were (deleting ones that didn't exist)."""
+    for path, data in saved.items():
+        put_back(path, data)
+
+
+def put_back(path: Path, data: bytes | None) -> None:
+    if data is not None:
+        path.write_bytes(data)
+    elif path.is_file():
+        path.unlink()
 
 
 def with_painting(root: Path, settings: character.Settings, pictures: Pictures) -> character.Settings:
@@ -85,11 +126,23 @@ def with_head_box(settings: character.Settings, pictures: Pictures) -> character
 
 
 def set_pictures(root: Path, pictures: Pictures) -> list[str]:
-    """Copy the pictures in and point character.json at them. Returns the settings changed."""
-    check_pictures(pictures)
-    before = character.read_settings(root)
+    """Copy the pictures in and point character.json at them. Returns the settings changed.
+
+    If the result isn't a working configuration, every file is put back as it was.
+    """
     if pictures.head_box is not None:
-        head_box(pictures.head_box)  # check it before copying anything
+        head_box(pictures.head_box)  # before anything is copied
+    check_pictures(pictures)
+    saved = snapshot(targets(root, pictures))
+    try:
+        return pointed_at(root, pictures)
+    except (ValueError, OSError):
+        restore(saved)
+        raise
+
+
+def pointed_at(root: Path, pictures: Pictures) -> list[str]:
+    before = character.read_settings(root)
     after = with_head_box(with_ghost(root, with_painting(root, before, pictures), pictures), pictures)
     character.write_settings(root, after)
     character.config(root)
@@ -98,10 +151,10 @@ def set_pictures(root: Path, pictures: Pictures) -> list[str]:
 
 def check_pictures(pictures: Pictures) -> None:
     """Refuse options that would do nothing."""
-    if pictures == Pictures(cutout=pictures.cutout):
-        raise ValueError("give --painting, --ghost or --head-box")
     if cutout_alone(pictures):
         raise ValueError("--cutout goes with --painting: it cuts the painting's background away")
+    if pictures == Pictures():
+        raise ValueError("give --painting, --ghost or --head-box")
 
 
 def cutout_alone(pictures: Pictures) -> bool:

@@ -6,7 +6,6 @@ Its art and powers are then changed with the guides in docs/.
 """
 
 import hashlib
-import re
 import shutil
 import tempfile
 from collections.abc import Mapping
@@ -17,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 import ui
 from character import check_id as check_character_id
 from character import write_settings as save_settings
-from edit import GENDERS, name_lines
+from edit import GENDERS, check_author, check_name, name_lines
 from sprites import SpriteSet
 from templates import fill, fill_file
 from textfiles import read, write
@@ -26,12 +25,10 @@ TOOLS = Path(__file__).resolve().parent
 TEMPLATE = TOOLS.parent / "common" / "templates" / "character"
 RIG = TOOLS / "templates"
 
-NAME = re.compile(r"[A-Za-z][A-Za-z0-9 '\-]{0,29}")
 FONTS = ("impact.ttf", "arialbd.ttf", "DejaVuSans-Bold.ttf")
 FIGURE = "tools/concept/{id}_figure.png"
 FIGURE_SIZE = (400, 700)
 NAMEPLATE_SIZE = (876, 434)
-MAX_AUTHOR = 60
 INK = (40, 30, 30, 255)
 SKIN = (241, 218, 188, 255)
 
@@ -45,16 +42,6 @@ def check_id(repo: Path, character: str) -> None:
     check_character_id(character)
     if (repo / character).exists():
         raise ValueError(f"{repo / character} already exists")
-
-
-def check_name(name: str) -> None:
-    if not NAME.fullmatch(name):
-        raise ValueError(f"{name!r}: use up to 30 letters, digits, spaces, ' and -")
-
-
-def check_author(author: str) -> None:
-    if len(author) > MAX_AUTHOR or not author.isprintable():
-        raise ValueError(f"author: use up to {MAX_AUTHOR} printable characters")
 
 
 def check_gender(gender: str) -> None:

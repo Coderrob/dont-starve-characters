@@ -8,9 +8,17 @@ local Guard = {}
 
 local RETARGET_MUST_TAGS = { "_combat" }
 
--- Never other pets like itself.
+-- Never other pets like itself. Built once per definition (keyed weakly, so the kit
+-- never writes to the definition).
+local cant_tags = setmetatable({}, { __mode = "k" })
+
 local function CantTags(def)
-  return { "INLIMBO", "playerghost", "wall", def.pet_tag }
+  local tags = cant_tags[def]
+  if tags == nil then
+    tags = { "INLIMBO", "playerghost", "wall", def.pet_tag }
+    cant_tags[def] = tags
+  end
+  return tags
 end
 
 local function Leader(inst)

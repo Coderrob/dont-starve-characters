@@ -126,10 +126,10 @@ Open it and search for your folder name and for the word `WARNING`. Lines about 
 character tell you which file the game couldn't find or read.
 
 **Something looks wrong in the art.** Fix it with the tools in guide 4. Then run
-`install.sh` again and restart the world.
+`python -m uv run tools/dst.py install brave_bea --yes` again and restart the world.
 
-**After any change,** go back to the main menu, run `install.sh` again, and host the world
-again. The game only reads your files when a world starts.
+**After any change,** go back to the main menu, run
+`python -m uv run tools/dst.py install brave_bea --yes` again, and host the world again. The game only reads your files when a world starts.
 
 ## Step 7: Test with a friend
 

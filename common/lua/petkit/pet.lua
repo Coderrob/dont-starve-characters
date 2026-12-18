@@ -67,20 +67,42 @@ local function GetStatus(inst)
   return STATUS[HungerLevel(inst)]
 end
 
--- A dead player is a ghost, or a corpse when the server uses corpses. The tags change
--- before the game announces the death or revival (their health may come back later).
-local function IsAlive(player)
-  return player ~= nil and not player:HasAnyTag("playerghost", "corpse")
+-------------------------------------------------------------------------------------------
+-- Waiting: it only gets hungry and grows while it's with its living owner
+
+-- def.leash_dist when the definition leaves it out.
+local DEFAULT_LEASH_DIST = 30
+-- How often (seconds) it checks whether its owner has gone out of reach, such as off on
+-- a boat: it can't follow them onto one.
+local LEASH_CHECK_PERIOD = 2
+
+local WAIT_REASON = "petkit_owner_away"
+
+local function IsWithOwner(inst, leader)
+  return Owner.IsAlive(leader) and inst:IsNear(leader, Field(inst._petdef, "leash_dist", DEFAULT_LEASH_DIST))
 end
 
--- It only gets hungry while it has a living owner: not while they're logged out, on
--- another shard, or a ghost (it keeps a dead owner as its leader).
-local function SyncHunger(inst)
-  local hunger = inst.components.hunger
-  if IsAlive(Leader(inst)) then
-    hunger:Resume()
+local function Wait(inst)
+  inst.components.hunger:Pause()
+  if inst.components.growable ~= nil then
+    inst.components.growable:Pause(WAIT_REASON)
+  end
+end
+
+local function CarryOn(inst)
+  inst.components.hunger:Resume()
+  if inst.components.growable ~= nil then
+    inst.components.growable:Resume(WAIT_REASON)
+  end
+end
+
+-- It waits (no hunger, no growing) while its owner is logged out, on another shard, a
+-- ghost (it keeps a dead owner as its leader), or more than def.leash_dist away.
+local function SyncWaiting(inst)
+  if IsWithOwner(inst, Leader(inst)) then
+    CarryOn(inst)
   else
-    hunger:Pause()
+    Wait(inst)
   end
 end
 
@@ -93,14 +115,14 @@ local function WatchLeader(inst, leader, how)
     return
   end
   for _, event in ipairs(LEADER_LIFE_EVENTS) do
-    inst[how](inst, event, inst._sync_hunger, leader)
+    inst[how](inst, event, inst._sync_waiting, leader)
   end
 end
 
 local function OnLeaderChanged(inst, data)
   WatchLeader(inst, data.old, "RemoveEventCallback")
   WatchLeader(inst, data.new, "ListenForEvent")
-  SyncHunger(inst)
+  SyncWaiting(inst)
 end
 
 -------------------------------------------------------------------------------------------
@@ -232,11 +254,20 @@ end
 -------------------------------------------------------------------------------------------
 -- Food
 
-local function IsFood(inst, item)
-  return item ~= nil and inst._petdef.foods[item.prefab] == true
+local function IsListedFood(def, item)
+  return def.foods ~= nil and def.foods[item.prefab] == true
 end
 
--- Whether it would eat ITEM at all: one of def.foods, and edible as def.food_types.
+local function HasFoodTag(def, item)
+  return def.food_tags ~= nil and item:HasAnyTag(def.food_tags)
+end
+
+-- One of def.foods, or anything with one of def.food_tags.
+local function IsFood(inst, item)
+  return item ~= nil and (IsListedFood(inst._petdef, item) or HasFoodTag(inst._petdef, item))
+end
+
+-- Whether it would eat ITEM at all: a food (above), and edible as def.food_types.
 local function WouldEat(inst, item)
   return item ~= nil and inst.components.eater:PrefersToEat(item)
 end
@@ -261,8 +292,14 @@ local function OnGetItemFromPlayer(inst, giver, item)
   RemoveIfLeft(item)
 end
 
+-- Its leader, or its owner if it has lost its leader.
+local function IsOwnerOrLeader(inst, player)
+  return player == Leader(inst) or player == Owner.Find(inst._petdef, Owner.Of(inst))
+end
+
+-- Only its owner says it's full: anyone else offering food gets no line.
 local function OnRefuseItem(inst, giver, item)
-  if WouldEat(inst, item) then
+  if WouldEat(inst, item) and IsOwnerOrLeader(inst, giver) then
     inst._petdef.say(giver, inst._petdef.speech.full)
   end
 end
@@ -278,7 +315,7 @@ local function OnEat(inst)
 end
 
 -- The eater's food types are broad (rot is "GENERIC", like lots of things), so it also
--- checks the exact foods the pet eats.
+-- checks the exact foods (or food tags) the pet eats.
 local function OnlyFoods(inst, eater_fn)
   return function(eater, food)
     return IsFood(inst, food) and eater_fn(eater, food)
@@ -320,8 +357,8 @@ local function OnAttacked(inst, data)
   end
 end
 
--- Like the game's Smallbird. Its owner's Leader also hands it whoever attacks or targets
--- the owner, so it doesn't need to look more often.
+-- Like the game's Smallbird. Its owner's Leader component also hands it the owner's
+-- attackers and the owner's own new target, so it doesn't need to look more often.
 local RETARGET_PERIOD = 3
 
 local function AddCombat(inst, stage)
@@ -377,8 +414,8 @@ local function AddFollowing(inst)
   inst:AddComponent("follower")
   inst.components.follower:KeepLeaderOnAttacked()
   inst.components.follower.keepdeadleader = true
-  inst._sync_hunger = function()
-    SyncHunger(inst)
+  inst._sync_waiting = function()
+    SyncWaiting(inst)
   end
   inst:ListenForEvent("leaderchanged", OnLeaderChanged)
   -- Its owner comes back by joining (a rejoin, or back from another shard).
@@ -386,7 +423,7 @@ local function AddFollowing(inst)
     FollowOwner(inst)
   end, TheWorld)
   inst:DoTaskInTime(0, FollowOwner)
-  inst:DoTaskInTime(0, SyncHunger)
+  inst:DoPeriodicTask(LEASH_CHECK_PERIOD, SyncWaiting, 0)
 end
 
 -- What clients and the server both build.
@@ -417,6 +454,7 @@ end
 local function SetUpPet(inst, def, stage)
   inst._petdef = def
   inst._stage = stage
+  Owner.Track(def, inst)
   inst.userfunctions = USERFUNCTIONS
 
   inst:AddComponent("locomotor") -- must come before the stategraph

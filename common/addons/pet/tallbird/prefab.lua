@@ -1,6 +1,6 @@
 -- {{name}}'s pet Tallbird's prefabs: its egg, and the baby, teen and adult that hatch and
 -- grow from it. Its definition (stats, art and lines) is in scripts/{{id}}_tallbird_def.lua.
--- Made by `python tools/dst.py add pet {{id}} --preset tallbird`.
+-- Made by `dst add pet {{id}}`.
 
 local TALLBIRD = require "{{id}}_tallbird_def"
 local Egg = require "{{id}}_petkit/egg"

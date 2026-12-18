@@ -16,11 +16,17 @@
     dst check                              (formatting, linting, types and tests)
 
 Here `dst` stands for `python -m uv run tools/dst.py` (run `python -m uv sync` once first).
-It works on the repository it lives in, from any folder.
+It works on the repository it lives in, from any folder. Add --help after a command for its
+options; for install.sh's own options, run `./install.sh --help`.
+
+Exit status: 0 when it worked; 1 when a character failed to build or verify, a check
+failed, or doctor found a problem; 2 when the command couldn't run (a bad name or option,
+an unknown add-on, a hand-edited line). install passes on install.sh's own status.
 """
 
 import argparse
 import importlib.util
+import io
 import os
 import shutil
 import subprocess
@@ -42,6 +48,14 @@ OK, PROBLEM = "ok", "PROBLEM"
 DST = "python -m uv run tools/dst.py"
 SETUP = "python -m pip install uv, then python -m uv sync"
 MIN_PYTHON = (3, 10)
+PACKAGES = (
+    ("PIL", "Pillow"),
+    ("numpy", "numpy"),
+    ("lizard", "lizard"),
+    ("ruff", "ruff"),
+    ("mypy", "mypy"),
+    ("lupa", "lupa"),
+)
 UNUSABLE = 2  # exit status for a command that couldn't run (bad name, missing add-on, ...)
 
 Check = tuple[bool, str]
@@ -61,11 +75,17 @@ def character_root(name: str) -> Path:
 
 
 def chosen_roots(args: argparse.Namespace) -> list[Path]:
-    if args.all:
-        return character.all_roots()
-    if args.character is None:
-        raise ValueError("name a character, or use --all")
-    return [character_root(args.character)]
+    """Return the characters a command should work on: the one named, or --all of them."""
+    if args.all == (args.character is not None):
+        raise ValueError("name one character, or use --all (not both)")
+    return every_root() if args.all else [character_root(args.character)]
+
+
+def every_root() -> list[Path]:
+    found = character.all_roots()
+    if not found:
+        raise ValueError(f"no characters in {character.REPO} (make one with `dst new`)")
+    return found
 
 
 def run(command: Sequence[str]) -> subprocess.CompletedProcess[str]:
@@ -117,16 +137,30 @@ def parsed_settings(pairs: Sequence[str]) -> dict[str, str]:
 def cmd_add(args: argparse.Namespace) -> int:
     root = character_root(args.character)
     preset = args.preset or addons.default_preset(args.kind)
-    print(f"{root.name}: add {args.kind} {preset}")
-    say(addons.add(root, args.kind, preset, force=args.force, settings=parsed_settings(args.set)))
+    report = addons.add(root, args.kind, preset, force=args.force, settings=parsed_settings(args.set))
+    print(f"{root.name}: added {args.kind} {preset}")
+    say(report)
     return 0
+
+
+def installed_presets(root: Path, kind: str) -> list[str]:
+    return [preset for installed_kind, preset in addons.installed(root) if installed_kind == kind]
+
+
+def preset_to_remove(root: Path, kind: str) -> str:
+    """Return the preset of KIND to remove when none is named: the only one installed."""
+    found = installed_presets(root, kind)
+    if len(found) != 1:
+        raise ValueError(f"name the {kind} to remove: {found or 'none installed'}")
+    return found[0]
 
 
 def cmd_remove(args: argparse.Namespace) -> int:
     root = character_root(args.character)
-    preset = args.preset or addons.default_preset(args.kind)
-    print(f"{root.name}: remove {args.kind} {preset}")
-    say(addons.remove(root, args.kind, preset, force=args.force))
+    preset = args.preset or preset_to_remove(root, args.kind)
+    report = addons.remove(root, args.kind, preset, force=args.force)
+    print(f"{root.name}: removed {args.kind} {preset}")
+    say(report)
     return 0
 
 
@@ -183,14 +217,24 @@ def given_settings(args: argparse.Namespace) -> dict[str, str]:
     return {name: getattr(args, name) for name in edit.SETTINGS if getattr(args, name) is not None}
 
 
+def refuse_both(both: bool, message: str) -> None:  # noqa: FBT001 - a condition, not an option
+    if both:
+        raise ValueError(message)
+
+
 def perk_lines(args: argparse.Namespace) -> dict[str, str]:
     """Return the select screen's perk lines from --perk options (or nothing)."""
-    return {"perks": "\n".join(f"*{perk}" for perk in args.perk)} if args.perk else {}
+    if not args.perk:
+        return {}
+    refuse_both(args.perks is not None, "use --perk (once per line), not --perks as well")
+    return {"perks": "\n".join(f"*{perk}" for perk in args.perk)}
 
 
 def bumped_version(args: argparse.Namespace) -> dict[str, str]:
     if not args.bump:
         return {}
+    if args.version is not None:
+        raise ValueError("use --version or --bump, not both")
     return {"version": edit.bumped(edit.current(character_root(args.character), "version"), args.bump)}
 
 
@@ -199,8 +243,15 @@ def chosen_changes(args: argparse.Namespace) -> dict[str, str]:
     return given_settings(args) | perk_lines(args) | bumped_version(args)
 
 
+def shown(root: Path, name: str) -> str:
+    try:
+        return addons.unescape_lua(edit.current(root, name))
+    except ValueError:
+        return "(can't find its line: changed by hand?)"
+
+
 def show_settings(root: Path) -> int:
-    say(f"{name}: {edit.current(root, name)}" for name in edit.SETTINGS)
+    say(f"{name}: {shown(root, name)}" for name in edit.SETTINGS)
     return 0
 
 
@@ -312,10 +363,17 @@ def has_uv() -> bool:
 def toolchain_checks() -> Iterator[Check]:
     yield sys.version_info >= MIN_PYTHON, f"Python {sys.version.split()[0]} (3.10 or newer)"
     yield has_uv(), f"uv, to install the packages below ({SETUP})"
-    for module, package in (("PIL", "Pillow"), ("numpy", "numpy"), ("lizard", "lizard"), ("ruff", "ruff")):
+    for module, package in PACKAGES:
         yield has_module(module), f"{package} (python -m uv sync)"
     yield shutil.which("bash") is not None, "bash, for install.sh (Git Bash on Windows)"
-    yield scaffold.find_font() is not None, "a bold font for nameplates (optional)"
+    yield True, font_note(scaffold.find_font())
+
+
+def font_note(font: str | None) -> str:
+    """Describe the nameplate font. Not having one is fine, so it's never a problem."""
+    if font is None:
+        return "no bold font found: new nameplates are drawn plainly (optional)"
+    return f"a bold font for nameplates: {font}"
 
 
 def character_check(root: Path) -> Check:
@@ -406,7 +464,8 @@ def setup_remove(remove: argparse.ArgumentParser) -> None:
 def setup_set(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("character", help="character folder name (with no options: show the settings)")
     for name, setting in edit.SETTINGS.items():
-        parser.add_argument(f"--{name.replace('_', '-')}", dest=name, help=setting.help)
+        shown_help = argparse.SUPPRESS if name == "perks" else setting.help  # --perk writes it, line by line
+        parser.add_argument(f"--{name.replace('_', '-')}", dest=name, help=shown_help)
     parser.add_argument(
         "--perk", action="append", default=[], help="a perk line for the select screen (repeat)"
     )
@@ -462,6 +521,7 @@ def setup_plain(run_command: Callable[[argparse.Namespace], int]) -> Setup:
     return setup
 
 
+INSTALL_HELP = "install into the game (runs install.sh; other options go to it: see ./install.sh --help)"
 COMMANDS: tuple[tuple[str, str, Setup], ...] = (
     ("new", "start a new character", setup_new),
     ("add", "add an add-on, like a pet or a perk (run again to refresh it)", setup_add),
@@ -475,7 +535,7 @@ COMMANDS: tuple[tuple[str, str, Setup], ...] = (
     ("verify", "check a character is complete and nothing is out of date", setup_target(cmd_verify)),
     (
         "install",
-        "install into the game (runs install.sh; other options, like --dry-run, go to it)",
+        INSTALL_HELP,
         setup_install,
     ),
     ("doctor", "check your setup and every character", setup_plain(cmd_doctor)),
@@ -484,7 +544,9 @@ COMMANDS: tuple[tuple[str, str, Setup], ...] = (
 
 
 def parser() -> argparse.ArgumentParser:
-    main_parser = argparse.ArgumentParser(prog="dst", description=(__doc__ or "").split("\n")[0])
+    main_parser = argparse.ArgumentParser(
+        prog="dst", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     commands = main_parser.add_subparsers(dest="command", required=True)
     for name, text, setup in COMMANDS:
         setup(commands.add_parser(name, help=text))
@@ -501,7 +563,15 @@ def parse(argv: Sequence[str] | None) -> argparse.Namespace:
     return args
 
 
+def tolerate_unprintable() -> None:
+    """Print characters the console can't show (like ★ in a name) as escapes, not crash."""
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="backslashreplace")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    tolerate_unprintable()
     args = parse(argv)
     try:
         return int(args.run(args))

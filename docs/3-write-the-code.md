@@ -17,6 +17,8 @@ see how it works.
 - Keep every quote mark, comma and bracket. If you delete one by accident, the game can't
   read the file.
 - Lines that start with `--` are notes for people. The game skips them.
+- Don't change anything between a `-- [dst add-on: ...]` line and its `-- [end add-on: ...]`
+  line. The tool writes that part and replaces it the next time it runs.
 
 ## File 1: `modinfo.lua`: the mod's name
 
@@ -37,7 +39,7 @@ Every time you share a new version, make the version number bigger, like `"1.0.1
 ### Stats
 
 These numbers are the character's health, hunger and sanity. Wilson, the first character,
-has 150 of each.
+has 150 health, 150 hunger and 200 sanity.
 
 ```lua
 TUNING.BRAVE_BEA_HEALTH = 150
@@ -94,7 +96,9 @@ STRINGS.CHARACTER_BIOS.brave_bea = {
 
 ### Names in the game
 
-Near the bottom:
+Near the bottom. If you change `STRINGS.NAMES.BRAVE_BEA` by hand and your character has a
+pet, run `dst add pet brave_bea` afterwards so the pet's name changes too (or use
+`dst set brave_bea --name`, which does both).
 
 ```lua
 STRINGS.NAMES.BRAVE_BEA = "Bea"
@@ -122,6 +126,9 @@ This file is where the powers live. It's the hardest file, so go slowly.
 For a common power, try a perk first: `dst add perk brave_bea damage --set multiplier=1.25`
 does the "hit harder" power below, and `dst list` shows the others. For anything else,
 write it here.
+
+A perk and a hand-written power for the same thing multiply together: the `damage` perk
+with `damagemultiplier = 1.25` below hits 1.25 × 1.25 times as hard. Use one or the other.
 
 Powers are set up near the bottom, in the part that starts with
 `local master_postinit = function(inst)`. Put each new line just under the note

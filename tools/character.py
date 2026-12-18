@@ -54,6 +54,8 @@ RESERVED_IDS = frozenset(
             "wathgrithr",
         ],
         *["webber", "winona", "warly", "wortox", "wormwood", "wurt", "walter", "wanda", "wonkey"],
+        # Windows device names: a folder can't have these names there.
+        *["con", "prn", "aux", "nul", *(f"com{n}" for n in range(1, 10)), *(f"lpt{n}" for n in range(1, 10))],
     }
 )
 UI_SETTINGS = {
@@ -136,18 +138,35 @@ def read_settings(root: Path) -> Settings:
     return data
 
 
-# Short lists of plain values, like [241, 218, 188], stay on one line.
-FLAT_LIST = re.compile(r'\[(?:\s*(?:"(?:[^"\\]|\\.)*"|-?[\d.eE+-]+|true|false|null)\s*,?)*\s*\]')
-
-
 def format_settings(data: Settings) -> str:
-    """Return DATA as character.json text: two-space indents, short lists on one line."""
-    text = json.dumps(data, indent=2, ensure_ascii=False)
-    return FLAT_LIST.sub(lambda match: one_line(match.group(0)), text) + "\n"
+    """Return DATA as character.json text: two-space indents, lists of plain values on one line."""
+    return formatted(data, "") + "\n"
 
 
-def one_line(json_list: str) -> str:
-    return json.dumps(json.loads(json_list), ensure_ascii=False)
+def formatted(value: object, indent: str) -> str:
+    if isinstance(value, dict) and value:
+        return formatted_object(value, indent)
+    if isinstance(value, list) and not is_flat(value):
+        return formatted_list(value, indent)
+    return json.dumps(value, ensure_ascii=False)
+
+
+def is_flat(items: list[object]) -> bool:
+    return not any(isinstance(item, (dict, list)) for item in items)
+
+
+def formatted_object(value: dict[str, object], indent: str) -> str:
+    inner = indent + "  "
+    lines = [
+        f"{inner}{json.dumps(key, ensure_ascii=False)}: {formatted(item, inner)}"
+        for key, item in value.items()
+    ]
+    return "{\n" + ",\n".join(lines) + f"\n{indent}}}"
+
+
+def formatted_list(items: list[object], indent: str) -> str:
+    inner = indent + "  "
+    return "[\n" + ",\n".join(inner + formatted(item, inner) for item in items) + f"\n{indent}]"
 
 
 def write_settings(root: Path, data: Settings) -> None:
@@ -160,8 +179,13 @@ def write_settings(root: Path, data: Settings) -> None:
 
 
 def config(root: Path) -> Settings:
+    """Return ROOT's character.json, after checking it."""
+    return check_settings(root, read_settings(root))
+
+
+def check_settings(root: Path, data: Settings) -> Settings:
+    """Check DATA as ROOT's character.json (saved or not), and return it."""
     path = root / "character.json"
-    data = read_settings(root)
     if data.get("id") != root.name or not ID.fullmatch(root.name):
         raise ValueError(f"{path}: id must match the lowercase character folder name")
     unknown = data.keys() - SECTIONS

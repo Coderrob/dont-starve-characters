@@ -9,8 +9,11 @@ do
 
     PrefabFiles[#PrefabFiles + 1] = "{{id}}_tallbird"
 
-    -- The egg, and a little rot to feed the baby until food starts spoiling.
-    local start = TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT.{{ID}}
+    -- The egg, and a little rot to feed the baby until food starts spoiling. A player
+    -- who already has a pet or egg doesn't keep the new egg (see starter.lua).
+    local starting_items = TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT
+    local start = starting_items.{{ID}} or {}
+    starting_items.{{ID}} = start
     for _, item in ipairs({ EGG, "spoiled_food", "spoiled_food", "spoiled_food", "spoiled_food" }) do
         start[#start + 1] = item
     end

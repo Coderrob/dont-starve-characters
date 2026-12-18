@@ -76,9 +76,14 @@ HEAD_MARGIN = 0.04
 
 def auto_head_box(image: Image.Image) -> list[int]:
     """Return a crop box around the head: the top part of the figure's visible pixels."""
-    visible = image.getbbox()
+    visible = image.getbbox(alpha_only=True)
     if visible is None:
         raise ValueError("the figure is empty, so there's no head to find")
+    if visible == (0, 0, image.width, image.height):
+        raise ValueError(
+            'head_box "auto" needs a figure with a see-through background: use `dst art --cutout`, '
+            "or give the box as four numbers"
+        )
     top, bottom = visible[1], visible[1] + max(1, round((visible[3] - visible[1]) * HEAD_SHARE))
     band = image.crop((0, top, image.width, bottom)).getbbox() or visible
     margin = round(max(band[2] - band[0], bottom - top) * HEAD_MARGIN)

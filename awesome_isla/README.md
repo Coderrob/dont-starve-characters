@@ -105,7 +105,7 @@ Stats and starting inventory are defined in `TUNING` in `modmain.lua`.
 | `scripts/prefabs/awesome_isla.lua` | The character prefab: stats, no-starve, no-sanity-drain, no-enemy-damage, her glow (`awesome_isla_light`) |
 | `scripts/prefabs/awesome_isla_none.lua` | Base skin (normal + ghost builds) |
 | `scripts/awesome_isla_tallbird_def.lua`, `scripts/prefabs/awesome_isla_tallbird.lua` | Her pet's definition (stats, art from the game's own Tallbird, and lines for the egg and each stage), and the prefab file that loads it. Made by `tools/dst.py add pet` from [`common/addons/pet/tallbird`](../common/addons/pet/tallbird/), which also adds the marked pet block at the end of `modmain.lua` |
-| `scripts/awesome_isla_petkit/` | How a pet behaves (hatching, following, food, guarding, growing, back to an egg). A copy of [`common/lua/petkit`](../common/lua/petkit/README.md) made by `tools/build.py`: edit that folder, not this one |
+| `scripts/awesome_isla_petkit/` | How a pet behaves (hatching, following, food, guarding, growing, back to an egg). A copy of [`common/lua/petkit`](../common/lua/petkit/README.md) made by `dst build`: edit that folder, not this one |
 | `scripts/awesome_isla_lines/` | Picking and saying her lines (used by her and her pet). A copy of [`common/lua/lines`](../common/lua/lines/lines.lua), like the petkit |
 | `scripts/speech_awesome_isla.lua` | Her hand-written lines. Edit these by hand; they always win. |
 | `scripts/speech_awesome_isla_more.lua` | Generated: every other default game line, rewritten in her voice |
@@ -131,8 +131,8 @@ templates as well as this folder.
 ```sh
 python -m pip install uv     # once
 python -m uv sync            # once, and after the packages in pyproject.toml change
-python -m uv run tools/build.py awesome_isla
-python -m uv run tools/verify.py awesome_isla
+python -m uv run tools/dst.py build awesome_isla
+python -m uv run tools/dst.py verify awesome_isla
 ```
 
 [`character.json`](character.json) selects the concept painting, templates, generator,

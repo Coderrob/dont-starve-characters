@@ -35,8 +35,8 @@ from textfiles import newline_of, read, subfolders, with_newlines, write
 ADDONS = Path(__file__).resolve().parents[1] / "common" / "addons"
 
 BEGIN = (
-    "-- [dst add-on: {kind} {preset}] Added by `dst add {kind}`. "
-    "Don't edit this block: `dst remove {kind}` takes it out."
+    "-- [dst add-on: {kind} {preset}] Added by `dst add`. "
+    "Don't edit this block: `dst remove {kind} {id} {preset}` takes it out."
 )
 END = "-- [end add-on: {kind} {preset}]"
 INSTALLED = re.compile(r"^-- \[dst add-on: (\w+) (\w+)\]", re.MULTILINE)
@@ -156,8 +156,8 @@ def check_settings(chosen: Mapping[str, str], known: Mapping[str, Setting]) -> N
 
 def in_game_name(root: Path) -> str:
     """Return the character's in-game name, from STRINGS.NAMES.<ID> in modmain.lua."""
-    pattern = rf'STRINGS\.NAMES\.{root.name.upper()}\s*=\s*"((?:[^"\\]|\\.)*)"'
-    found = re.search(pattern, read(root / "modmain.lua"))
+    pattern = rf'^STRINGS\.NAMES\.{root.name.upper()}\s*=\s*"((?:[^"\\]|\\.)*)"'
+    found = re.search(pattern, read(root / "modmain.lua"), re.MULTILINE)
     return unescape_lua(found.group(1)) if found else root.name.replace("_", " ").title()
 
 
@@ -171,7 +171,24 @@ def values(root: Path, chosen: Mapping[str, str]) -> dict[str, str]:
 
 
 def records(settings: character.Settings) -> dict[str, Any]:
-    return cast("dict[str, Any]", settings.get("addons", {}))
+    """Return character.json's add-on records, checking they're shaped as `dst add` writes them."""
+    found = settings.get("addons", {})
+    if not is_records(found):
+        raise ValueError(
+            'character.json: "addons" is damaged. `dst add` writes it as {"kind preset": '
+            '{"files": {...}, "settings": {...}}}; put back the last good copy (git checkout)'
+        )
+    return cast("dict[str, Any]", found)
+
+
+def is_records(found: object) -> bool:
+    return isinstance(found, dict) and all(is_record(entry) for entry in found.values())
+
+
+def is_record(entry: object) -> bool:
+    return isinstance(entry, dict) and all(
+        isinstance(entry.get(part, {}), dict) for part in ("files", "settings")
+    )
 
 
 def record(settings: character.Settings, kind: str, preset: str) -> dict[str, Any]:
@@ -179,7 +196,18 @@ def record(settings: character.Settings, kind: str, preset: str) -> dict[str, An
 
 
 def fingerprint(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+    """Return a short fingerprint of TEXT, the same whichever line endings it has."""
+    return hashlib.sha256(unix(text).encode("utf-8")).hexdigest()[:16]
+
+
+def unix(text: str) -> str:
+    """Return TEXT with Unix line endings, so a Windows checkout of a file still counts as the same."""
+    return text.replace("\r\n", "\n")
+
+
+def in_style_of(path: Path, text: str) -> str:
+    """Return TEXT with the line endings PATH already uses (if it exists)."""
+    return with_newlines(text, newline_of(read(path))) if path.is_file() else text
 
 
 # --------------------------------------------------------------------------- the modmain block
@@ -195,7 +223,8 @@ def block_pattern(kind: str, preset: str) -> re.Pattern[str]:
 def render_block(kind: str, preset: str, fills: Mapping[str, str], newline: str) -> str:
     """Return the add-on's block for modmain.lua, between its marker lines."""
     body = fill_file("modmain.lua", read(preset_folder(kind, preset) / "modmain.lua"), fills).rstrip("\n")
-    begin, end = BEGIN.format(kind=kind, preset=preset), END.format(kind=kind, preset=preset)
+    begin = BEGIN.format(kind=kind, preset=preset, id=fills["id"])
+    end = END.format(kind=kind, preset=preset)
     return with_newlines(f"{begin}\n{body}\n{end}\n", newline)
 
 
@@ -256,7 +285,7 @@ def relative(root: Path, path: Path) -> str:
 def is_ours(root: Path, path: Path, made: str, written: Mapping[str, str]) -> bool:
     """Whether PATH is as the add-on left it: what we'd write now, or what we last wrote."""
     text = read(path)
-    return text == made or written.get(relative(root, path)) == fingerprint(text)
+    return unix(text) == unix(made) or written.get(relative(root, path)) == fingerprint(text)
 
 
 def is_edited(root: Path, path: Path, made: str, written: Mapping[str, str]) -> bool:
@@ -343,7 +372,8 @@ def with_record(
     settings: character.Settings, name: str, entry: Mapping[str, Any] | None
 ) -> character.Settings:
     """Return SETTINGS with add-on NAME's record set to ENTRY (or removed, for None)."""
-    entries = without_key(records(settings), name) | ({name: dict(entry)} if entry else {})
+    found = records(settings)
+    entries = with_key(found, name, dict(entry), after="") if entry else without_key(found, name)
     return with_setting(settings, "addons", entries, after="lua")
 
 
@@ -395,7 +425,7 @@ def new_record(
 
 
 def same(path: Path, text: str) -> bool:
-    return path.is_file() and read(path) == text
+    return path.is_file() and unix(read(path)) == unix(text)
 
 
 def changed(writes: Mapping[Path, str]) -> list[Path]:
@@ -450,10 +480,25 @@ def own_lua_except(root: Path, skip: Sequence[Path]) -> list[str]:
     return [read(path) for path in sorted(root.rglob("*.lua")) if path not in excluded]
 
 
+def library_problems(root: Path, names: Sequence[str]) -> list[str]:
+    """Return a problem for each shared library the character's code needs but doesn't list.
+
+    A library another one needs (petkit needs lines) counts too. Folders of the character's
+    own that aren't shared libraries are left alone.
+    """
+    shared = lua_libs.available()
+    used = required_by(own_lua_except(root, []), root.name) & set(shared)
+    missing = sorted(with_dependencies(used, shared) - set(names))
+    return [
+        f"the code requires the shared library {name}, but character.json's \"lua\" doesn't list it: add it"
+        for name in missing
+    ]
+
+
 def apply(root: Path, plan: Plan) -> list[str]:
     """Make the changes PLAN describes, and return its report."""
     for path, text in plan.writes.items():
-        write(path, text)
+        write(path, in_style_of(path, text))
     for path in plan.deletes:
         path.unlink()
     character.write_settings(root, plan.settings)
@@ -485,7 +530,25 @@ def stale_block(root: Path, kind: str, preset: str, main_text: str) -> list[str]
     block = render_block(kind, preset, values(root, chosen), newline_of(main_text))
     if current_block(main_text, kind, preset) == block:
         return []
-    return [f"the {kind} {preset} block in modmain.lua is out of date: run `dst add {kind} {root.name}`"]
+    return [
+        f"the {kind} {preset} block in modmain.lua is out of date: run `{fix_command(kind, preset, root)}`"
+    ]
+
+
+def fix_command(kind: str, preset: str, root: Path) -> str:
+    """Return the `dst add` command that refreshes an add-on (naming the preset when it must)."""
+    named = "" if len(presets(kind)) == 1 else f" {preset}"
+    return f"dst add {kind} {root.name}{named}"
+
+
+def missing_files(root: Path, kind: str, preset: str) -> list[str]:
+    """Return a problem for each file the add-on wrote that's gone."""
+    written = record(character.read_settings(root), kind, preset).get("files", {})
+    return [
+        f"{path} is missing (the {kind} {preset} add-on needs it): run `{fix_command(kind, preset, root)}`"
+        for path in written
+        if not (root / path).is_file()
+    ]
 
 
 def known(kind: str, preset: str) -> bool:
@@ -495,7 +558,7 @@ def known(kind: str, preset: str) -> bool:
 def addon_problems(root: Path, kind: str, preset: str, main_text: str) -> list[str]:
     if not known(kind, preset):
         return [f"unknown add-on {kind} {preset} in modmain.lua"]
-    return stale_block(root, kind, preset, main_text)
+    return stale_block(root, kind, preset, main_text) + missing_files(root, kind, preset)
 
 
 def problems(root: Path) -> list[str]:

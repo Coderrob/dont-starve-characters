@@ -128,7 +128,7 @@ local skin_modes = {
 
 AddModCharacter("awesome_isla", "FEMALE", skin_modes)
 
--- [dst add-on: pet tallbird] Added by `dst add pet`. Don't edit this block: `dst remove pet` takes it out.
+-- [dst add-on: pet tallbird] Added by `dst add`. Don't edit this block: `dst remove pet awesome_isla tallbird` takes it out.
 -- Isla's pet Tallbird. It eats only rot, guards Isla, and turns back into
 -- its egg if it dies. Its definition: scripts/awesome_isla_tallbird_def.lua.
 -- To change what Isla says about it, set these keys in scripts/speech_awesome_isla.lua;
@@ -140,8 +140,11 @@ do
 
     PrefabFiles[#PrefabFiles + 1] = "awesome_isla_tallbird"
 
-    -- The egg, and a little rot to feed the baby until food starts spoiling.
-    local start = TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT.AWESOME_ISLA
+    -- The egg, and a little rot to feed the baby until food starts spoiling. A player
+    -- who already has a pet or egg doesn't keep the new egg (see starter.lua).
+    local starting_items = TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT
+    local start = starting_items.AWESOME_ISLA or {}
+    starting_items.AWESOME_ISLA = start
     for _, item in ipairs({ EGG, "spoiled_food", "spoiled_food", "spoiled_food", "spoiled_food" }) do
         start[#start + 1] = item
     end

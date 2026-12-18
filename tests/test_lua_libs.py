@@ -69,7 +69,7 @@ class LuaLibs(unittest.TestCase):
                 "stale scripts/brave_bea_petkit/old.lua",
             ],
         )
-        with self.assertRaisesRegex(ValueError, "run tools/build.py"):
+        with self.assertRaisesRegex(ValueError, "run `dst build <character>`"):
             lua_libs.check(self.root, ["petkit"])
 
     def test_dropping_a_library_makes_its_copies_stale(self) -> None:

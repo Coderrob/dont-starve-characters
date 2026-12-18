@@ -4,8 +4,8 @@
   "addons": {
     "pet tallbird": {
       "files": {
-        "scripts/prefabs/awesome_isla_tallbird.lua": "6993e54d33e7661e",
-        "scripts/awesome_isla_tallbird_def.lua": "a99ec46bfb65d87c"
+        "scripts/prefabs/awesome_isla_tallbird.lua": "9285e85f6b0c602f",
+        "scripts/awesome_isla_tallbird_def.lua": "e92be47adf0f9bf4"
       }
     }
   },

@@ -4,7 +4,12 @@
 -- `def` is the pet's definition (see README.md in this folder). Only
 -- def.owner_tag and def.pet_tag are used here.
 
+local Lines = require "lines/lines"
+
 local Owner = {}
+
+-- Whether PLAYER is here and alive (not a ghost or a corpse).
+Owner.IsAlive = Lines.IsAlive
 
 function Owner.Of(inst)
   return inst._owner_userid
@@ -75,6 +80,44 @@ function Owner.Adopter(def, inst, dist)
       return player
     end
   end
+end
+
+-------------------------------------------------------------------------------------------
+-- Claims: every pet and egg of each kind in this world, to tell whether a player already
+-- has one. Keyed by def.pet_tag; the server tracks them as they're made.
+
+local claims = {}
+
+local function Claims(def)
+  local set = claims[def.pet_tag]
+  if set == nil then
+    set = {}
+    claims[def.pet_tag] = set
+  end
+  return set
+end
+
+-- Count INST (a pet or an egg made from DEF) until it's removed.
+function Owner.Track(def, inst)
+  local set = Claims(def)
+  set[inst] = true
+  inst:ListenForEvent("onremove", function()
+    set[inst] = nil
+  end)
+end
+
+local function IsClaimOf(ent, userid, except)
+  return userid ~= nil and ent ~= except and Owner.Of(ent) == userid
+end
+
+-- Whether USERID (nil: nobody) owns a pet or egg of this kind in this world, other than EXCEPT.
+function Owner.HasClaim(def, userid, except)
+  for ent in pairs(Claims(def)) do
+    if IsClaimOf(ent, userid, except) then
+      return true
+    end
+  end
+  return false
 end
 
 return Owner

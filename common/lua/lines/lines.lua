@@ -31,9 +31,16 @@ function Lines.HasAny(lines)
   return Lines.Random(lines) ~= nil
 end
 
--- Whether PLAYER can say something right now (ghosts only moan).
+-- Whether PLAYER is here and alive. A dead player is a ghost, or a corpse when the server
+-- uses corpses; those tags change before the game announces a death or revival (health
+-- can come back later). Shared with the petkit library.
+function Lines.IsAlive(player)
+  return player ~= nil and not player:HasAnyTag("playerghost", "corpse")
+end
+
+-- Whether PLAYER can say something right now (the dead only moan).
 function Lines.CanTalk(player)
-  return player ~= nil and player.components.talker ~= nil and not player:HasTag("playerghost")
+  return Lines.IsAlive(player) and player.components.talker ~= nil
 end
 
 -- PLAYER says one of CHARACTER's KEY lines, if they can and there are any.

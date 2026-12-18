@@ -15,7 +15,7 @@ character's full name.
 ## Step 2: Set up the tools (once)
 
 The tools are written in Python. You need Python 3.10 or newer from
-[python.org](https://www.python.org/downloads/) (tick **Add python.exe to PATH** when you
+[python.org](https://www.python.org/downloads/) (tick **Add Python to PATH** when you
 install it). Then type these two lines. The first installs **uv**, which fetches
 everything else the tools need; the second does that fetching.
 
@@ -44,8 +44,11 @@ python -m uv run tools/dst.py new brave_bea --name "Brave Bea" --gender FEMALE
 ```
 
 It takes a few seconds and ends with a line like
-`brave_bea: verified 219 frames and 12 UI textures and atlases`. Now there is a new folder,
-`brave_bea`, next to `awesome_isla`.
+`Next: python -m uv run tools/dst.py install brave_bea, then see docs/3-write-the-code.md`.
+Now there is a new folder, `brave_bea`, next to `awesome_isla`.
+
+Two more options: `--author "Your Name"` puts your name on the **Mods** screen (without
+it, the tool uses your Git name), and `--no-build` skips making the art for now.
 
 The folder name must use lowercase letters, digits and `_`, and start with a letter. It
 can't be a name the game already uses, like `wilson`. The in-game name is the last word of
@@ -81,19 +84,23 @@ python -m uv run tools/dst.py set brave_bea --health 175 --speed 1.1 --title "Th
 
 | Option | What it changes |
 | --- | --- |
-| `--full-name` | The name on the select screen and the **Mods** screen. It also remakes the nameplate. |
-| `--name` | The short name the game shows in the world. |
+| `--full-name` | The name on the select screen and the **Mods** screen. It also remakes the nameplate. Up to 30 letters, digits, spaces, `'` and `-`. |
+| `--name` | The short name the game shows in the world, and in the pet's name. Same rules as `--full-name`. |
 | `--title`, `--quote`, `--about` | The words on the select screen. |
-| `--perk` | The lines about powers on the select screen. Use it once per line; together they replace the old lines. They are only words: to give the power itself, add a perk (below) or write it (guide 3). |
+| `--perk` | The lines about powers on the select screen. Use it once per line; together they replace the old lines. Don't type the `*` at the start: the tool adds it. They are only words: to give the power itself, add a perk (below) or write it (guide 3). |
 | `--survivability` | How hard she is to play, like `Grim` or `Slim`. |
-| `--health`, `--hunger`, `--sanity` | Her stats. Wilson has 150 of each. |
+| `--health`, `--hunger`, `--sanity` | Her stats. Wilson has 150 health, 150 hunger and 200 sanity. |
 | `--speed` | How fast she walks. 1 is normal; 1.1 is a little faster. |
 | `--voice` | Whose voice she uses, like `wilson` or `willow`. |
 | `--gender` | `FEMALE`, `MALE`, `ROBOT`, `NEUTRAL` or `PLURAL`. |
-| `--author`, `--version`, `--bump` | For the **Mods** screen. `--bump patch` counts `1.0.0` up to `1.0.1`. |
+| `--author`, `--version`, `--bump` | For the **Mods** screen. `--bump patch` counts `1.0.0` up to `1.0.1`; `minor` gives `1.1.0` and `major` gives `2.0.0`. Use `--version` or `--bump`, not both. |
 
-It only works on lines it recognizes. If you rewrote a line by hand, it says which one and
-changes nothing, so edit that one by hand too (guide 3).
+It only works on lines it recognizes. If you rewrote a line by hand, it shows the line it
+was looking for and changes nothing, so edit that one by hand too (guide 3).
+
+It changes only the line it names. Other text that mentions the name, like the "about me"
+story, the skin description, `modinfo.lua`'s description and your `README.md`, keeps the
+old name: change those by hand (guide 3).
 
 ## Change starting items with `dst items`
 
@@ -134,13 +141,18 @@ python -m uv run tools/dst.py add perk brave_bea hunger_rate --set rate=0.75
 
 | Perk | What it does | Setting |
 | --- | --- | --- |
-| `damage` | Hits harder. | `multiplier` (1 is normal) |
-| `armor` | Blocks part of every hit. | `share` (0 to 0.9) |
-| `hunger_rate` | Gets hungry slower or faster. | `rate` (1 is normal) |
-| `sanity_regen` | Slowly regains sanity. | `points` each minute |
+| `damage` | Hits harder. | `multiplier`: 1 is normal. Starts at 1.25; from 0 to 10. |
+| `armor` | Blocks part of every hit. | `share`: 0.2 blocks a fifth. Starts at 0.2; from 0 to 0.9. |
+| `hunger_rate` | Gets hungry slower or faster. | `rate`: 1 is normal. Starts at 0.75; from 0 to 10. |
+| `sanity_regen` | Slowly regains sanity. | `points` each minute. Starts at 2; below 0 drains sanity. |
+
+Write numbers like `1.5` or `0.5`, not `.5`. There are several perks, so always name the
+one you mean: `dst add perk brave_bea` alone asks you to choose.
 
 The tool remembers your settings, so running `add` again keeps them. To change one, run
-`add` again with a new `--set`.
+`add` again with a new `--set`. `remove` takes an add-on out again, like
+`dst remove perk brave_bea damage`. If you changed one of an add-on's files, `remove`
+leaves it in place; add `--force` to delete it anyway.
 
 ## Rename your character with `dst rename`
 
@@ -148,9 +160,17 @@ The tool remembers your settings, so running `add` again keeps them. To change o
 python -m uv run tools/dst.py rename brave_bea fearless_bea
 ```
 
-This renames the folder, the files and the code names inside them, then rebuilds. Worlds
-saved with the old name won't carry over, because the game knows a character by their
-folder name. To change only the name players see, use `dst set --full-name` instead.
+This renames the folder, the files and the code names inside them, then rebuilds (add
+`--no-build` to skip that). Worlds saved with the old name won't carry over, because the
+game knows a character by their folder name. To change only the names players see, use
+`dst set --full-name` (menus) or `--name` (in the world) instead.
+
+If the old folder name is also part of a name the game or the tools use (like `skin` or
+`ghost`), `rename` refuses, because renaming it everywhere would break those names. Make a
+new character with `dst new` and copy your work over instead.
+
+The game still has the old copy in its `mods` folder, so install the new one
+(`dst install fearless_bea`) and turn the old one off in **Mods**.
 
 It changes every place the id appears as a whole word. If your id is also an ordinary word
 or an item's name (like `rose` or `ash`), check the speech file and starting items

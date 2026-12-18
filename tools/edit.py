@@ -19,9 +19,14 @@ LUA_TEXT = r'((?:[^"\\\n]|\\.)*)'  # the inside of a "double-quoted" Lua string
 NUMBER = r"(-?\d+(?:\.\d+)?)"
 WORD = r"([A-Za-z0-9_]+)"
 ITEM = re.compile(r"[a-z0-9_]+")
+LUA_COMMENT = re.compile(r"--[^\n]*")
+LAST_ITEM = re.compile(r'("[a-z0-9_]+")([ \t]*(?:--[^\n]*)?\r?\n(?:[ \t]*(?:--[^\n]*)?\r?\n)*)\Z')
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 GENDERS = ("FEMALE", "MALE", "ROBOT", "NEUTRAL", "PLURAL")
+NAME = re.compile(r"[A-Za-z][A-Za-z0-9 '\-]{0,29}")
+MAX_AUTHOR = 60
 PARTS = ("major", "minor", "patch")
+VERSION_TEXT = r"(\d+\.\d+\.\d+)"
 
 
 @dataclass(frozen=True)
@@ -38,7 +43,7 @@ class Place:
 @dataclass(frozen=True)
 class Setting:
     help: str
-    kind: str  # "text" (inside a Lua string), "number", "word" or "gender"
+    kind: str  # how the value is checked and written: a key of ENCODERS
     places: tuple[Place, ...]
 
 
@@ -52,35 +57,35 @@ PREFAB = "scripts/prefabs/{id}.lua"
 SETTINGS: dict[str, Setting] = {
     "full_name": Setting(
         "full name, on the select screen and the Mods screen",
-        "text",
+        "name",
         (
             Place("modinfo.lua", (rf'^name\s*=\s*"{LUA_TEXT}"',)),
             lua_line(r"STRINGS\.CHARACTER_NAMES\.{id}"),
             lua_line(r"STRINGS\.SKIN_NAMES\.{id}_none"),
         ),
     ),
-    "name": Setting("in-game name (and their pet's)", "text", (lua_line(r"STRINGS\.NAMES\.{ID}"),)),
-    "title": Setting("title, like The Fearless", "text", (lua_line(r"STRINGS\.CHARACTER_TITLES\.{id}"),)),
+    "name": Setting("in-game name (and their pet's)", "name", (lua_line(r"STRINGS\.NAMES\.{ID}"),)),
+    "title": Setting("title, like The Fearless", "line", (lua_line(r"STRINGS\.CHARACTER_TITLES\.{id}"),)),
     "quote": Setting(
         "quote on the select screen",
-        "text",
+        "line",
         (Place("modmain.lua", (rf'^STRINGS\.CHARACTER_QUOTES\.{{id}}\s*=\s*"\\"{LUA_TEXT}\\""',)),),
     ),
     "perks": Setting(
-        "the perk lines on the select screen",
-        "text",
+        "the perk lines on the select screen (use --perk, once per line)",
+        "story",
         (lua_line(r"STRINGS\.CHARACTER_DESCRIPTIONS\.{id}"),),
     ),
     "survivability": Setting(
-        "survivability, like Slim or Grim", "text", (lua_line(r"STRINGS\.CHARACTER_SURVIVABILITY\.{id}"),)
+        "survivability, like Slim or Grim", "line", (lua_line(r"STRINGS\.CHARACTER_SURVIVABILITY\.{id}"),)
     ),
-    "about": Setting("the 'about me' story", "text", (lua_line(r"STRINGS\.CHARACTER_ABOUTME\.{id}"),)),
-    "health": Setting("most health (Wilson: 150)", "number", (lua_line(r"TUNING\.{ID}_HEALTH", NUMBER),)),
-    "hunger": Setting("most hunger (Wilson: 150)", "number", (lua_line(r"TUNING\.{ID}_HUNGER", NUMBER),)),
-    "sanity": Setting("most sanity (Wilson: 200)", "number", (lua_line(r"TUNING\.{ID}_SANITY", NUMBER),)),
+    "about": Setting("the 'about me' story", "story", (lua_line(r"STRINGS\.CHARACTER_ABOUTME\.{id}"),)),
+    "health": Setting("most health (Wilson: 150)", "positive", (lua_line(r"TUNING\.{ID}_HEALTH", NUMBER),)),
+    "hunger": Setting("most hunger (Wilson: 150)", "positive", (lua_line(r"TUNING\.{ID}_HUNGER", NUMBER),)),
+    "sanity": Setting("most sanity (Wilson: 200)", "positive", (lua_line(r"TUNING\.{ID}_SANITY", NUMBER),)),
     "speed": Setting(
         "walking speed: 1 is normal, 1.25 a quarter faster",
-        "number",
+        "positive",
         (
             Place(
                 PREFAB,
@@ -102,10 +107,10 @@ SETTINGS: dict[str, Setting] = {
         (Place("modmain.lua", (rf'^AddModCharacter\("{{id}}",\s*"{WORD}"',)),),
     ),
     "author": Setting(
-        "author, on the Mods screen", "text", (Place("modinfo.lua", (rf'^author\s*=\s*"{LUA_TEXT}"',)),)
+        "author, on the Mods screen", "author", (Place("modinfo.lua", (rf'^author\s*=\s*"{LUA_TEXT}"',)),)
     ),
     "version": Setting(
-        "version, like 1.0.1", "text", (Place("modinfo.lua", (r'^version\s*=\s*"(\d+\.\d+\.\d+)"',)),)
+        "version, like 1.0.1", "version", (Place("modinfo.lua", (rf'^version\s*=\s*"{VERSION_TEXT}"',)),)
     ),
 }
 
@@ -120,6 +125,12 @@ ADDON_INPUT = "name"
 def check_number(value: str) -> str:
     if not re.fullmatch(NUMBER, value):
         raise ValueError(f"{value!r} isn't a number, like 150 or 1.25")
+    return value
+
+
+def check_positive(value: str) -> str:
+    if float(check_number(value)) <= 0:
+        raise ValueError(f"{value!r} must be more than 0")
     return value
 
 
@@ -141,18 +152,53 @@ def check_version(value: str) -> str:
     return value
 
 
+def check_name(value: str) -> str:
+    if not NAME.fullmatch(value):
+        raise ValueError(
+            f"{value!r}: a name is up to 30 letters, digits, spaces, ' and -, starting with a letter"
+        )
+    return value
+
+
+def check_author(value: str) -> str:
+    if len(value) > MAX_AUTHOR or not value.isprintable():
+        raise ValueError(f"author: use up to {MAX_AUTHOR} printable characters")
+    return value
+
+
+def check_line(value: str) -> str:
+    """Check one line of text: not empty, and no line breaks or control characters."""
+    if not value.strip() or not value.isprintable():
+        raise ValueError(f"{value!r}: use one line of ordinary text")
+    return value
+
+
+def check_story(value: str) -> str:
+    """Check text that may have several lines."""
+    for line in value.split("\n"):
+        check_line(line)
+    return value
+
+
 ENCODERS: dict[str, Callable[[str], str]] = {
-    "text": lua_escape,
+    "name": lambda value: lua_escape(check_name(value)),
+    "author": lambda value: lua_escape(check_author(value)),
+    "line": lambda value: lua_escape(check_line(value)),
+    "story": lambda value: lua_escape(check_story(value)),
     "number": check_number,
+    "positive": check_positive,
     "word": check_word,
     "gender": check_gender,
+    "version": check_version,
 }
 
 
 def encoded(name: str, value: str) -> str:
     """Return VALUE as it's written into the Lua for setting NAME (checked and escaped)."""
-    checked = check_version(value) if name == "version" else value
-    return ENCODERS[SETTINGS[name].kind](checked)
+    try:
+        return ENCODERS[SETTINGS[name].kind](value)
+    except ValueError as exc:
+        raise ValueError(f"--{name.replace('_', '-')}: {exc}") from None
 
 
 # --------------------------------------------------------------------------- finding values
@@ -168,14 +214,35 @@ def matches(root: Path, text: str, place: Place) -> list[re.Match[str]]:
     return [found for wanted in place.patterns for found in pattern(root, wanted).finditer(text)]
 
 
+READABLE = (
+    (VERSION_TEXT, "1.0.0"),
+    (LUA_TEXT, "..."),
+    (NUMBER, "N"),
+    (WORD, "..."),
+    (r"\s*=\s*", " = "),
+    (r",\s*", ", "),
+    ('\\\\"', "\x00"),
+    ("\\", ""),
+    ("\x00", '\\"'),
+    ("^", ""),
+)
+
+
+def readable(root: Path, place: Place) -> str:
+    """Return PLACE's line as people write it, like `TUNING.BEA_HEALTH = N`."""
+    text = place.patterns[0]
+    for regex, plain in READABLE:
+        text = text.replace(regex, plain)
+    return text.replace("{id}", root.name).replace("{ID}", root.name.upper())
+
+
 def only_match(root: Path, text: str, place: Place) -> re.Match[str]:
     """Return the one line PLACE describes in TEXT, or raise saying what's wrong."""
     found = matches(root, text, place)
     if len(found) != 1:
         where = place.file.replace("{id}", root.name)
-        raise ValueError(
-            f"{where}: found {len(found)} lines like {place.patterns[0]!r}, expected 1 (changed by hand?)"
-        )
+        count = "can't find" if not found else f"found {len(found)} of"
+        raise ValueError(f"{where}: {count} the line `{readable(root, place)}` (changed by hand?)")
     return found[0]
 
 
@@ -282,23 +349,31 @@ def relative_paths(root: Path, paths: Iterable[Path]) -> list[str]:
 
 
 def items_pattern(root: Path) -> re.Pattern[str]:
-    """Match the starting items list: its first line, its items, and its closing brace."""
-    head = rf"^TUNING\.GAMEMODE_STARTING_ITEMS\.DEFAULT\.{re.escape(root.name.upper())}\s*=\s*\{{"
-    return re.compile(rf"({head}[^\n]*\n)(.*?)(^\}})", re.MULTILINE | re.DOTALL)
+    """Match the starting items list: its first line, its item lines, and its closing brace.
+
+    The list must be written with `{` ending the first line and `}` on a line of its own;
+    every line between them is indented or blank.
+    """
+    name = rf"^TUNING\.GAMEMODE_STARTING_ITEMS\.DEFAULT\.{re.escape(root.name.upper())}"
+    head = rf"{name}\s*=\s*\{{[ \t]*(?:--[^\n]*)?\r?\n"
+    return re.compile(rf"({head})((?:[ \t]+[^\n]*\n|[ \t]*\r?\n)*)(^\}})", re.MULTILINE)
 
 
 def items_block(root: Path, text: str) -> re.Match[str]:
     found = items_pattern(root).search(text)
     if found is None:
         raise ValueError(
-            f"modmain.lua: couldn't find TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT.{root.name.upper()}"
+            f"modmain.lua: can't find the starting items list. Write it as "
+            f"`TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT.{root.name.upper()} = {{`, one item per line, "
+            "then `}` on a line of its own"
         )
     return found
 
 
 def starting_items(root: Path) -> list[str]:
     """Return the items the character starts with (not counting add-ons' items)."""
-    return re.findall(r'"([a-z0-9_]+)"', items_block(root, read(root / "modmain.lua")).group(2))
+    body = LUA_COMMENT.sub("", items_block(root, read(root / "modmain.lua")).group(2))
+    return re.findall(r'"([a-z0-9_]+)"', body)
 
 
 def check_item(item: str) -> str:
@@ -308,7 +383,12 @@ def check_item(item: str) -> str:
 
 
 def with_item(body: str, item: str, newline: str) -> str:
-    return body + f'    "{check_item(item)}",{newline}'
+    return with_last_comma(body) + f'    "{check_item(item)}",{newline}'
+
+
+def with_last_comma(body: str) -> str:
+    """Return BODY with a comma after its last item, so another can follow it."""
+    return LAST_ITEM.sub(r"\1,\2", body, count=1)
 
 
 def without_item(body: str, item: str) -> str:

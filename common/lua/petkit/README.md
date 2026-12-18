@@ -22,16 +22,16 @@ saves through [`starter.lua`](starter.lua).
 
 ## Add a pet to a character by hand
 
-1. List the libraries in the character's `character.json`. `lines` gives the pet's
-   `say` function (below):
+1. List the libraries in the character's `character.json`. `petkit` needs `lines`
+   too, and `lines` gives the pet's `say` function (below):
 
    ```json
    { "id": "brave_bea", "lua": ["lines", "petkit"] }
    ```
 
-2. Run `python tools/build.py brave_bea`. This copies the kits to
+2. Run `python -m uv run tools/dst.py build brave_bea`. This copies the kits to
    `brave_bea/scripts/brave_bea_petkit/` and `brave_bea/scripts/brave_bea_lines/`. Never
-   edit those copies: `tools/verify.py` fails if they differ from `common/lua`. Edit
+   edit those copies: `dst verify` fails if they differ from `common/lua`. Edit
    `common/lua` and rebuild.
 
 3. Write the definition (below) as a module, for example
@@ -71,11 +71,13 @@ and never changes it, so one table can be shared by all of a pet's prefabs.
 | `pet_tag` | Tag for this kind of pet. The owner's pets never fight each other |
 | `say(player, key)` | Function that makes `player` say one line for `key`. The `lines` library makes one: `Lines.Sayer("BRAVE_BEA")`. A speech key may hold a list of lines (one is picked at random) or a single line |
 | `speech.hatch`, `speech.reborn`, `speech.full` | Keys passed to `say` when it hatches, turns back into an egg, or won't eat |
-| `foods` | Set of food prefabs it eats, like `{ spoiled_food = true }` |
+| `foods` | Optional. Set of food prefabs it eats, like `{ spoiled_food = true }` |
+| `food_tags` | Optional. Item tags it eats anything with, like `{ "spoiledfood" }` (Rot, Rotten Eggs and spoiled fish). Give `foods`, `food_tags` or both |
 | `food_types` | Eater food types that include those foods, like `{ FOODTYPE.GENERIC }` |
 | `reborn_fx` | Effect prefab played when it turns back into an egg, like `"small_puff"` |
 | `guard.defend_dist` | How far around its owner it looks for things attacking them |
 | `guard.give_up_dist` | How far from its owner it chases before giving up |
+| `leash_dist` | Optional. Farther than this from its owner (who may be on a boat, where it can't follow), it waits: no hunger, no growing. Default `30` |
 | `chase.max_time`, `chase.give_up_dist` | Optional. How many seconds it chases one target, and how far from where the chase started it gives up. Default `8` and `15` |
 | `egg` | The egg (below) |
 | `stages` | Each growth stage, keyed by prefab name (below) |
@@ -132,23 +134,31 @@ It may also call `inst.userfunctions.FollowLeader(inst)` and
 ## What every pet does
 
 - **Hatching.** The egg can't be eaten, cooked or spoiled. It belongs to the first
-  player with `owner_tag` who picks it up (or loads in holding it); an egg nobody owns
-  goes to the first one without a pet who stays near it on the ground. It only hatches
-  for its owner, and never while they already have a pet of this kind. It only counts
-  down while it's on the ground, not in an inventory or container.
+  player with `owner_tag` who picks it up (or loads in holding it) and doesn't already
+  own a pet or egg of this kind; an egg nobody owns goes to the first one without a pet
+  who stays near it. It only hatches for its owner, and never while they already have a
+  pet of this kind. It only counts down on land or a boat's deck, not in an inventory
+  or container.
+- **One each.** A player who spawns fresh as the character (picking it again after
+  dying, or rerolling back to it) while their account already owns a pet or egg of this
+  kind in this world doesn't keep the new starting egg. Old saves get the egg once.
 - **Following.** It follows its owner, and finds them again when the world loads or
   they join.
 - **Leaving.** The egg is "irreplaceable", so the owner drops it, never loses it, when
   they log out or travel to the caves or back. A grown pet doesn't travel either: it
-  stays where it was, waits (without getting hungry), and follows again when its owner
-  comes back to that world.
+  stays where it was, waits (without getting hungry or growing), and follows again when
+  its owner comes back to that world.
+- **Boats.** It can't hop onto a boat (the game's Smallbird and Tallbird stategraphs
+  have no hop states). While its owner is more than `leash_dist` away it waits, as above.
 - **Food.** It only gets hungry while its owner is with it and alive: not while they
-  are logged out, in another world, or a ghost. It eats only `foods` (and only ones
-  its `food_types` let it eat), from its owner's hand or off the ground when hungry.
+  are logged out, in another world, a ghost, or out of `leash_dist`. It eats only
+  `foods` and `food_tags` (and only ones its `food_types` let it eat), from its owner's
+  hand or off the ground when hungry. If it's full, only its owner says so.
 - **Guarding.** It fights anything going after its owner or the owner's pets, and joins
   any fight its owner starts. It never fights its owner, their followers, or other
   players unless PvP is on.
 - **Growing.** It grows into `next`, keeping its owner, hunger and share of health.
+  Growing pauses whenever hunger does.
 - **Dying.** It drops nothing and turns straight back into its egg, owner kept.
 
 ## Known limits
@@ -157,3 +167,6 @@ It may also call `inst.userfunctions.FollowLeader(inst)` and
   without anyone to follow until a player of the old character with the same account
   comes back.
 - The pet has no minimap icon.
+- It can't follow its owner onto a boat; it waits on shore instead.
+- "One each" only sees this world: a pet or egg left on the other shard (caves or
+  surface) isn't counted.

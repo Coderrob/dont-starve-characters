@@ -4,6 +4,5 @@
   "files": {
     "tallbird_def.lua": "scripts/{{id}}_tallbird_def.lua",
     "prefab.lua": "scripts/prefabs/{{id}}_tallbird.lua"
-  },
-  "modmain": "modmain.lua"
+  }
 }

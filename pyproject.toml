@@ -22,7 +22,7 @@ dev = [
 package = false
 
 # --------------------------------------------------------------------------- formatting and linting
-# Run all checks with:  python -m uv run python tools/check.py
+# Run all checks with:  python -m uv run tools/dst.py check
 
 [tool.ruff]
 target-version = "py310"

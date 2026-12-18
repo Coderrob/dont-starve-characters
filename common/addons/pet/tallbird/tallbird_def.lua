@@ -1,6 +1,6 @@
 -- {{name}}'s pet Tallbird: its definition, used by its prefabs
 -- (scripts/prefabs/{{id}}_tallbird.lua) and by the pet block in modmain.lua, so the two
--- always agree. Made by `python tools/dst.py add pet {{id}} --preset tallbird`.
+-- always agree. Made by `dst add pet {{id}}`.
 --
 -- The bird thinks {{name}} is its parent. It follows {{name}}, eats only rot, and fights
 -- anything that picks on {{name}}. It grows from a baby to a teen to a full Tallbird, and
@@ -89,14 +89,18 @@ local TALLBIRD = {
     full = "ANNOUNCE_PET_FULL",
   },
 
-  -- Only rot. Rot is "GENERIC" food, so `foods` narrows it down to rot itself.
-  foods = { spoiled_food = true },
+  -- Only rot: Rot, Rotten Eggs and spoiled fish all carry the game's "spoiledfood" tag.
+  -- They are "GENERIC" food, like lots of things, so the tag narrows it down to rot.
+  food_tags = { "spoiledfood" },
   food_types = { FOODTYPE.GENERIC },
 
   reborn_fx = "small_puff",
   guard = { defend_dist = 12, give_up_dist = 20 },
   -- How long it chases one target, and how far from where it started before it gives up.
   chase = { max_time = 8, give_up_dist = 15 },
+  -- It can't follow {{name}} onto a boat. Farther away than this, it waits for {{name}}:
+  -- it doesn't get hungry or grow until {{name}} is back.
+  leash_dist = 30,
 
   egg = {
     name = EGG,
@@ -163,7 +167,8 @@ local TALLBIRD = {
     [ADULT] = {
       art = AdultArt,
       master = AdultBody,
-      tags = { "largecreature" },
+      -- "tallbird": wild Tallbirds leave it alone, as they do each other.
+      tags = { "largecreature", "tallbird" },
       stategraph = "SGtallbird",
       idle_state = "idle",
       hit_symbol = "head",

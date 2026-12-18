@@ -178,5 +178,7 @@ def check(root: Path, libraries: Sequence[str]) -> int:
     """Raise if ROOT's copies differ from common/lua. Returns how many files were checked."""
     found = problems(root, libraries)
     if found:
-        raise ValueError("shared Lua copies are out of date (run tools/build.py): " + "; ".join(found))
+        raise ValueError(
+            "shared Lua copies are out of date (run `dst build <character>`): " + "; ".join(found)
+        )
     return len(expected(root, libraries))

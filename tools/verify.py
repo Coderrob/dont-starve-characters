@@ -82,7 +82,12 @@ def verify_all(root: Path, settings: character.Settings) -> str:
     Stale means: the art's sources changed since the last build, an add-on's block no
     longer matches its template, or the character's install.sh is an old copy.
     """
-    found = build_problems(root, settings) + addons.problems(root) + installer_problems(root)
+    found = (
+        build_problems(root, settings)
+        + addons.problems(root)
+        + addons.library_problems(root, settings.get("lua", []))
+        + installer_problems(root)
+    )
     if found:
         raise ValueError("; ".join(found))
     return verify(root, settings)
