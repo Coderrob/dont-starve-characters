@@ -246,7 +246,7 @@ def check(repo: Path, old: str, new: str) -> Path:
     source = check_old(repo, old)
     character.check_id(new)
     if (repo / new).exists():
-        raise ValueError(f"{repo / new} already exists")
+        raise ValueError(f"{new}/ already exists")
     return source
 
 

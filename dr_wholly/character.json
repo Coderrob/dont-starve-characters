@@ -1,0 +1,64 @@
+{
+  "id": "dr_wholly",
+  "lua": ["lines"],
+  "addons": {
+    "perk fireside_therapy": {
+      "files": {},
+      "settings": {
+        "points": "10",
+        "radius": "8",
+        "fire_distance": "6",
+        "talk": "8"
+      }
+    },
+    "perk calming_presence": {
+      "files": {},
+      "settings": {
+        "radius": "8",
+        "chance": "0.25",
+        "period": "2",
+        "calm": "6"
+      }
+    },
+    "perk afraid_of_spiders": {
+      "files": {},
+      "settings": {
+        "points": "20",
+        "radius": "8"
+      }
+    },
+    "perk plant_therapy": {
+      "files": {},
+      "settings": {
+        "radius": "6",
+        "speed": "1.5",
+        "bonus_chance": "0.5"
+      }
+    },
+    "perk beefalo_whisperer": {
+      "files": {},
+      "settings": {
+        "radius": "10",
+        "period": "1",
+        "calm": "10"
+      }
+    }
+  },
+  "art": {
+    "generator": "wholly_art",
+    "template": "@shared/templates/esctemplate_parts",
+    "ghost_template": "@shared/templates/ghost_parts"
+  },
+  "ui": {
+    "figure": "tools/concept/dr_wholly_figure.png",
+    "head_box": [0, 0, 810, 935],
+    "ghost": "tools/concept/ghost_portrait.png",
+    "portrait_frame": "@shared/templates/bigportrait_frame.png",
+    "modicon_frame": "@shared/templates/modicon_frame.png",
+    "name_lines": ["DR", "WHOLLY"],
+    "grey_paper": [103, 143, 129],
+    "gold_paper": [228, 163, 105],
+    "font": "impact.ttf",
+    "reuse_nameplates_if_font_missing": true
+  }
+}

@@ -187,6 +187,11 @@ python -m uv run tools/dst.py add perk brave_bea hunger_rate --set rate=0.75
 | `fishing` | With a fishing rod at a pond, fish bite sooner, and sometimes he catches two. | `wait`: share of the normal wait, starts at 0.4. `bonus_chance` starts at 0.3. |
 | `loves_fish` | Fish foods give more hunger and sanity. | `bonus` multiplier (starts at 1.5) and extra `sanity` per fish (starts at 5). |
 | `fish_slap` | He can hold a live fish and hit with it. Each hit makes it go off a little. Only he can. | `damage` (starts at 20) and `spoil_per_hit` (starts at 0.05). |
+| `fireside_therapy` | At night beside a burning fire, she says therapist lines now and then, and every living player near her (her too) slowly gains sanity. | `points` each minute (starts at 10), `radius` (8), `fire_distance` (6) and `talk`, seconds between lines (about 8). |
+| `calming_presence` | Creatures fighting a player near her may calm down and leave that player alone for a while. Hitting one ends it. Bosses don't calm. | `radius` (8), `chance` each check (0.25), `period` (2) and `calm` seconds (6). |
+| `afraid_of_spiders` | Loses sanity fast while a spider (any kind) or a spider den is near. | `points` each minute (starts at 20) and `radius` (8). |
+| `plant_therapy` | Tends (talks to) nearby farm crops, so each stage grows faster, and a ripe crop she harvests may bring a second one. | `radius` (6), `speed` (1.5 = half again as fast) and `bonus_chance` (0.5). |
+| `beefalo_whisperer` | Angry beefalo near her (in heat, or fighting a player) calm down and leave their target alone for a while. | `radius` (10), `period` (1) and `calm` seconds (10). |
 
 Write numbers like `1.5` or `0.5`, not `.5`. There are several perks, so always name the
 one you mean: `dst add perk brave_bea` alone asks you to choose.

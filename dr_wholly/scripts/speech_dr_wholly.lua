@@ -1,0 +1,185 @@
+-- What Dr Wholly says. Anything not listed here falls back to the game's default lines.
+-- The word on the left is the game's name for the thing, in capitals. Every line ends
+-- with a comma. See docs/3-write-the-code.md.
+--
+-- Wholly is a therapist: warm, a little too curious about everyone's feelings, and
+-- terrified of spiders. A list of lines in { } means she picks one at random.
+
+return {
+  -- Her powers (from her perks).
+  ANNOUNCE_THERAPY_NOD = {
+    "Uh, huh.",
+    "Mm-hmm.",
+    "Go on.",
+    "And how does that make you feel?",
+    "I'm hearing a lot of hunger in that.",
+    "Let's sit with that for a moment.",
+    "Interesting. Very interesting.",
+    "*nods thoughtfully*",
+    "We're making real progress tonight.",
+    "That sounds like a Them problem.",
+  },
+  ANNOUNCE_SPIDER_FEAR = {
+    "Nope. Nope nope nope.",
+    "Eight legs is SIX too many!",
+    "I'm fine. This is fine. I am a professional. AAAH!",
+    "I'll be processing this for YEARS.",
+  },
+  ANNOUNCE_PLANT_THERAPY = {
+    "You're growing so much. I'm proud of you.",
+    "It's okay to need sunlight.",
+    "Tell me about your roots.",
+    "You're not a weed. You're a work in progress.",
+  },
+  ANNOUNCE_BONUS_HARVEST = {
+    "Look at that! Therapy works!",
+    "A breakthrough! Two of them, actually.",
+  },
+  ANNOUNCE_BEEFALO_CALMED = {
+    "Shh. Big feelings. Let them pass.",
+    "Who's a calm beefalo? You are.",
+    "Use your words, not your horns.",
+  },
+
+  -- How she feels.
+  ANNOUNCE_HUNGRY = "I'm noticing some hunger. I'm choosing to honour it.",
+  ANNOUNCE_COLD = "I feel cold, and that's valid.",
+  ANNOUNCE_HOT = "I'm overheating. Let's take a breath. A cool one.",
+  ANNOUNCE_DUSK = "Night's coming. Let's light a fire and talk.",
+  ANNOUNCE_ENTER_DARK = "It's dark! Is anyone else having a feeling about this?",
+  ANNOUNCE_ENTER_LIGHT = "Light. Okay. Okay. We're safe.",
+  ANNOUNCE_TORCH_OUT = "My torch went out. I'd like to talk about abandonment.",
+  ANNOUNCE_WET = "I'm damp. I'm not happy about it, but I'm accepting it.",
+  ANNOUNCE_LOWRESEARCH = "I'm not learning anything here. Much like my last client.",
+  ANNOUNCE_BOOMERANG = "Ow! That's what happens when you don't let go.",
+  ANNOUNCE_INSUFFICIENTFERTILIZER = "You need more support. Don't we all.",
+  ANNOUNCE_KNOCKEDOUT = "Mm... five more minutes of unconscious processing...",
+  ANNOUNCE_NODANGERSLEEP = "I can't sleep with all this unresolved danger around.",
+  ANNOUNCE_NOHUNGERSLEEP = "I'm too hungry to sleep. Let's unpack that over a snack.",
+  ANNOUNCE_TOOL_SLIP = "It slipped away. Some things do.",
+
+  DESCRIBE_GENERIC = "Tell me about yourself. No, really.",
+  DESCRIBE_TOODARK = "I can't see a thing. Like my client's motivations.",
+  DESCRIBE_SMOLDERING = "That's about to flare up. I know the signs.",
+
+  DESCRIBE = {
+    -- Everyone else, as she'd write it in her notes.
+    DR_WHOLLY = {
+      GENERIC = "Another me? We should compare notes.",
+      ATTACKER = "%s, I'm sensing some aggression. Let's talk about it.",
+      MURDERER = "%s, that was not a healthy coping mechanism.",
+      REVIVER = "%s! Bringing people back. That's real growth.",
+      GHOST = "I can see you're going through something, %s.",
+      FIRESTARTER = "%s, we've talked about the fires.",
+    },
+    WILSON = { GENERIC = "Overthinks everything. Hair says 'stressed'. We'll get there." },
+    WILLOW = { GENERIC = "Fire is her comfort object. We're working on it." },
+    WOLFGANG = { GENERIC = "So strong on the outside. So scared of the dark on the inside." },
+    WENDY = { GENERIC = "Talks to her sister. I'm not saying a word. Except this one." },
+    WX78 = { GENERIC = "Claims to have no feelings. Has SO many feelings." },
+    WICKERBOTTOM = { GENERIC = "Never sleeps, always reads. Classic avoidance." },
+    WOODIE = { GENERIC = "He's in a committed relationship with an axe. It seems healthy." },
+    WES = { GENERIC = "Not much of a talker. My favourite kind of client, honestly." },
+    WAXWELL = { GENERIC = "Oh, we have a LOT to unpack here." },
+    WATHGRITHR = { GENERIC = "Expresses every feeling in song. Very healthy. Very loud." },
+    WEBBER = { GENERIC = "Half spider. I'm working through it. From a distance." },
+    WINONA = { GENERIC = "Fixes everything except her work-life balance." },
+    WARLY = { GENERIC = "Shows love through food. I accept." },
+    WORTOX = { GENERIC = "Laughs at everything. That's a defence mechanism, dear." },
+    WORMWOOD = { GENERIC = "My favourite patient. He just wants friends." },
+    WURT = { GENERIC = "Very in touch with her feelings. And her fish." },
+    WALTER = { GENERIC = "Never afraid. I'd like to find out why." },
+    WANDA = { GENERIC = "Always running out of time. We should schedule a session." },
+
+    -- Spiders. She does not do well with spiders.
+    SPIDER = {
+      GENERIC = "No. Absolutely not. Why does it have so many knees?!",
+      DEAD = "It's dead. I still need a minute.",
+      SLEEPING = "Let sleeping spiders lie. Far away. From me.",
+    },
+    SPIDER_WARRIOR = {
+      GENERIC = "It's angry AND a spider. Worst session ever.",
+      DEAD = "I'll be needing my own therapist now.",
+      SLEEPING = "Tiptoe. Tiptoe. Do NOT wake it.",
+    },
+    SPIDERDEN = "That's where nightmares live. With their mothers.",
+    SPIDERQUEEN = "I'm going to be in therapy for this. MY therapy.",
+    SPIDERGLAND = "It came out of a spider. I'm not touching it. I'm touching it.",
+    SILK = "Spider silk. I'll pretend it's from a nice worm.",
+
+    -- Beefalo and other creatures.
+    BEEFALO = {
+      GENERIC = "Big, fluffy, and honestly very emotionally grounded.",
+      FOLLOWER = "It trusts me. That means a lot.",
+      SLEEPING = "Deep sleep. Good for processing.",
+      NAKED = "Feeling exposed? That's normal.",
+      DOMESTICATED = "We've built a real bond.",
+    },
+    BABYBEEFALO = "So small, so many feelings ahead of it.",
+    PIGMAN = {
+      GENERIC = "Mostly wants food and a friend. Relatable.",
+      FOLLOWER = "He's opening up to me.",
+      DEAD = "He had so much left to work on.",
+      GUARD = "Very defensive. We'll get there.",
+      WEREPIG = "Full moon. Classic repression coming out.",
+    },
+    RABBIT = "Anxious. Very anxious. Breathe, little one.",
+    CROW = "Judging me. I can tell.",
+    ROBIN = "So cheerful. Probably hiding something.",
+    FROG = "Very croaky. Something's bothering it.",
+    HOUND = "So much rage. Probably a puppyhood thing.",
+    TENTACLE = "Reaching out. Literally. Violently.",
+    MOSQUITO = "Clingy. Takes and takes.",
+    BEE = "Busy all day. Burnout waiting to happen.",
+    KILLERBEE = "Burnout. Happened.",
+    KRAMPUS = "Takes things that aren't his. We should talk about boundaries.",
+    DEERCLOPS = "One eye, one mood: angry.",
+    MERM = "Very loyal to his group. Bit cliquey.",
+    GHOST = "Unfinished business. I can help with that.",
+    CHESTER = "A good listener. Like me! But with storage.",
+
+    -- Things around camp.
+    CAMPFIRE = {
+      EMBERS = "It's fading. Like my patience with spiders.",
+      GENERIC = "A fire! Gather round, everybody. Let's share.",
+      HIGH = "Big fire, big feelings.",
+      LOW = "It needs a little support.",
+      NORMAL = "Cozy. A good place for a session.",
+      OUT = "The fire's out. The session's over.",
+    },
+    FIREPIT = {
+      EMBERS = "Almost out. Somebody add a log, please.",
+      GENERIC = "My office.",
+      HIGH = "That's a lot of energy.",
+      LOW = "Running low. Aren't we all.",
+      NORMAL = "Perfect for an evening group session.",
+      OUT = "Cold. We'll relight it. We always do.",
+    },
+    TENT = "A safe space.",
+    BERRYBUSH = {
+      BARREN = "It's given too much. It needs to give to itself.",
+      WITHERED = "It's going through a dry spell.",
+      GENERIC = "Look at it, providing for everyone.",
+      PICKED = "Taking a break. That's healthy.",
+      DISEASED = "Something's eating at it inside.",
+      DISEASING = "Something isn't right. I can tell.",
+      BURNING = "It's burning out! I KNEW it!",
+    },
+    CARROT = "Crunchy. Like my resolve.",
+    BERRIES = "Little sweet treats for little sweet moments.",
+    MEAT = "It used to have feelings. I try not to think about it.",
+    FLOWER = "Picking one feels like a choice. I'm making it.",
+    EVERGREEN = {
+      BURNING = "No! It had so much to live for!",
+      BURNT = "It's been through something.",
+      CHOPPED = "A big loss. We'll grieve.",
+      GENERIC = "Tall. Steady. Good boundaries.",
+    },
+    ROCKS = "Solid. Dependable. Rocks are emotionally available.",
+    FLINT = "Sharp, but only on the outside.",
+    TWIGS = "Fragile, but useful. Like all of us.",
+    CUTGRASS = "Bendy. Adaptable. Good qualities.",
+    LOG = "Heavy. Carrying a lot.",
+    GOLDNUGGET = "Money can't buy happiness. It can buy a science machine, though.",
+  },
+}

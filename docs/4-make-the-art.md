@@ -48,6 +48,8 @@ with a large head and a transparent or evenly colored background. Then run
 python -m uv run tools/dst.py slice brave_bea
 ```
 
+You can drop the picture in before the character exists: `dst new brave_bea` uses a folder
+that holds only `brave_bea-concept.png` (or `.jpg`) and keeps the picture.
 Use `--painting path/to/picture.png` for another filename, or `--dry-run` to list the
 outputs without keeping them. Each run creates a fresh `brave_bea/concept-slices/`
 folder (then `concept-slices-2/`, and so on). Normal installs skip these folders.

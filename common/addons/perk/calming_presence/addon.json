@@ -1,0 +1,33 @@
+{
+  "description": "Calming presence: creatures near the character that are fighting a nearby player may calm down and leave that player alone for a while. Bosses don't calm.",
+  "settings": {
+    "radius": {
+      "type": "number",
+      "default": "8",
+      "help": "how near creatures and players must be to the character (4 is about one tile), from 1 to 30",
+      "minimum": 1,
+      "maximum": 30
+    },
+    "chance": {
+      "type": "number",
+      "default": "0.25",
+      "help": "the chance, at each check, that a fighting creature calms down, from 0 to 1",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "period": {
+      "type": "number",
+      "default": "2",
+      "help": "seconds between checks, from 0.5 to 30",
+      "minimum": 0.5,
+      "maximum": 30
+    },
+    "calm": {
+      "type": "number",
+      "default": "6",
+      "help": "seconds a calmed creature leaves that player alone (hitting it ends this), from 1 to 60",
+      "minimum": 1,
+      "maximum": 60
+    }
+  }
+}

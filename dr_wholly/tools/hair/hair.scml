@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<spriter_data scml_version="1.0" generator="BrashMonkey Spriter" generator_version="b10">
+  <folder id="1" name="headbase">
+    <file id="0" name="headbase/headbase-0.png" width="300" height="360" pivot_x="0.520832" pivot_y="0.322154" />
+    <file id="1" name="headbase/headbase-1.png" width="300" height="360" pivot_x="0.545165" pivot_y="0.318265" />
+    <file id="2" name="headbase/headbase-2.png" width="300" height="360" pivot_x="0.520832" pivot_y="0.322154" />
+  </folder>
+  <folder id="11" name="headbase_hat">
+    <file id="0" name="headbase_hat/headbase_hat-0.png" width="300" height="360" pivot_x="0.520832" pivot_y="0.322154" />
+    <file id="1" name="headbase_hat/headbase_hat-1.png" width="300" height="360" pivot_x="0.545165" pivot_y="0.318265" />
+    <file id="2" name="headbase_hat/headbase_hat-2.png" width="300" height="360" pivot_x="0.520832" pivot_y="0.322154" />
+  </folder>
+  <folder id="12" name="hairpigtails">
+    <file id="0" name="hairpigtails/hairpigtails-0.png" width="160" height="184" pivot_x="0.431250" pivot_y="0.934783" />
+    <file id="1" name="hairpigtails/hairpigtails-1.png" width="157" height="184" pivot_x="0.573248" pivot_y="0.864130" />
+    <file id="2" name="hairpigtails/hairpigtails-2.png" width="200" height="223" pivot_x="0.585000" pivot_y="0.739910" />
+  </folder>
+</spriter_data>

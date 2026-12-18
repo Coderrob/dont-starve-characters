@@ -39,11 +39,35 @@ Colour = tuple[int, int, int, int]
 # --------------------------------------------------------------------------- checks
 
 
-def check_id(repo: Path, character: str) -> None:
-    """Check CHARACTER can be a new id and that REPO has no folder of that name."""
+def check_id(repo: Path, character: str, *, override: bool = False) -> None:
+    """Check CHARACTER can be a new id, and REPO has no such folder (or one with only its concept).
+
+    With OVERRIDE, any folder of that name may be written into.
+    """
     check_character_id(character)
-    if (repo / character).exists():
-        raise ValueError(f"{repo / character} already exists")
+    if not (override or is_free(repo / character)):
+        raise ValueError(
+            f"{character}/ already exists: only a folder holding just {character}-concept.png can be used, "
+            "or add --override to write the character into it (replacing files of the same name)"
+        )
+
+
+CONCEPT_SUFFIXES = {".png", ".jpg", ".jpeg"}
+
+
+def is_free(folder: Path) -> bool:
+    """Return whether a new character can go in FOLDER: it doesn't exist, or holds only its concept."""
+    return not folder.exists() or is_concept_only(folder)
+
+
+def is_concept_only(folder: Path) -> bool:
+    """Return whether FOLDER holds nothing but its concept painting, like dr_wholly/dr_wholly-concept.png."""
+    return folder.is_dir() and all(is_concept(path, folder.name) for path in folder.iterdir())
+
+
+def is_concept(path: Path, character: str) -> bool:
+    """Return whether PATH is CHARACTER's concept painting: <id>-concept.png, .jpg or .jpeg."""
+    return path.is_file() and path.stem == f"{character}-concept" and path.suffix.lower() in CONCEPT_SUFFIXES
 
 
 def check_gender(gender: str) -> None:
@@ -187,12 +211,14 @@ def make(root: Path, repo: Path, fills: Mapping[str, str]) -> None:
 class Choices:
     """What a new character is made with, besides its id and full name.
 
-    voice=None picks one for the gender (DEFAULT_VOICE).
+    voice=None picks one for the gender (DEFAULT_VOICE). override=True writes into a folder
+    that already exists, replacing files of the same name and keeping the others.
     """
 
     gender: str = "NEUTRAL"
     author: str = ""
     voice: str | None = None
+    override: bool = False
 
 
 def create(repo: Path, character: str, full_name: str, choices: Choices = Choices()) -> Path:
@@ -201,7 +227,7 @@ def create(repo: Path, character: str, full_name: str, choices: Choices = Choice
     The files are made in a scratch folder first and moved into place at the end, so a
     problem part-way leaves nothing behind.
     """
-    check_id(repo, character)
+    check_id(repo, character, override=choices.override)
     check_name(full_name)
     check_gender(choices.gender)
     check_author(choices.author)
@@ -209,4 +235,41 @@ def create(repo: Path, character: str, full_name: str, choices: Choices = Choice
     with tempfile.TemporaryDirectory(dir=repo, prefix=".dst-new-") as scratch:
         made = Path(scratch) / character
         make(made, repo, fills_for(character, full_name, choices.gender, choices.author, voice))
-        return made.rename(repo / character)
+        return placed(made, repo / character, Path(scratch) / "concept-only", override=choices.override)
+
+
+def placed(made: Path, target: Path, aside: Path, *, override: bool) -> Path:
+    """Put the new character MADE at TARGET: written over an existing folder with OVERRIDE, else moved."""
+    if override and target.exists():
+        shutil.copytree(made, target, dirs_exist_ok=True)
+        return target
+    return moved_into_place(made, target, aside)
+
+
+def moved_into_place(made: Path, target: Path, aside: Path) -> Path:
+    """Move the new character MADE to TARGET, keeping a concept painting already waiting there.
+
+    A folder holding only the concept is moved ASIDE first (into the scratch folder, which is
+    deleted afterwards), its painting copied into the new character; if the move fails, the
+    folder goes back as it was.
+    """
+    if target.exists():
+        keep_concept(target, made, aside)
+    try:
+        return made.rename(target)
+    except OSError:
+        put_back(aside, target)
+        raise
+
+
+def keep_concept(target: Path, made: Path, aside: Path) -> None:
+    """Copy TARGET's concept painting into MADE, then move TARGET out of the way, to ASIDE."""
+    for painting in target.iterdir():
+        shutil.copy2(painting, made / painting.name)
+    target.rename(aside)
+
+
+def put_back(aside: Path, target: Path) -> None:
+    """Move a concept-only folder set ASIDE back to TARGET, if it was moved."""
+    if aside.exists():
+        aside.rename(target)
