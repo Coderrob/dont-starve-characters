@@ -4,5 +4,6 @@
   "files": {
     "tallbird_def.lua": "scripts/{{id}}_tallbird_def.lua",
     "prefab.lua": "scripts/prefabs/{{id}}_tallbird.lua"
-  }
+  },
+  "speech": ["ANNOUNCE_PET_HATCH", "ANNOUNCE_PET_EGG", "ANNOUNCE_PET_FULL", "DESCRIBE.{{ID}}_TALLBIRDEGG", "DESCRIBE.{{ID}}_SMALLBIRD", "DESCRIBE.{{ID}}_TEENBIRD", "DESCRIBE.{{ID}}_TALLBIRD"]
 }

@@ -1,0 +1,12 @@
+{
+  "description": "More afraid of the dark: loses sanity faster at dusk, at night and in caves. multiplier 2 is twice the normal dark drain.",
+  "settings": {
+    "multiplier": {
+      "type": "number",
+      "default": "2",
+      "help": "how fast the dark drains sanity, compared to normal (1 is normal), from 0 to 10",
+      "minimum": 0,
+      "maximum": 10
+    }
+  }
+}

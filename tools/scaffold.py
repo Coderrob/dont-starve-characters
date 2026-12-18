@@ -9,6 +9,7 @@ import hashlib
 import shutil
 import tempfile
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -16,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFont
 import ui
 from character import check_id as check_character_id
 from character import write_settings as save_settings
-from edit import GENDERS, check_author, check_name, name_lines
+from edit import DEFAULT_VOICE, GENDERS, check_author, check_name, check_voice, name_lines
 from sprites import SpriteSet
 from templates import fill, fill_file
 from textfiles import read, write
@@ -39,12 +40,14 @@ Colour = tuple[int, int, int, int]
 
 
 def check_id(repo: Path, character: str) -> None:
+    """Check CHARACTER can be a new id and that REPO has no folder of that name."""
     check_character_id(character)
     if (repo / character).exists():
         raise ValueError(f"{repo / character} already exists")
 
 
 def check_gender(gender: str) -> None:
+    """Check GENDER is one of the game's genders, or raise ValueError."""
     if gender not in GENDERS:
         raise ValueError(f"gender must be one of {', '.join(GENDERS)}")
 
@@ -58,6 +61,7 @@ def short_name(full_name: str) -> str:
 
 
 def loads(font: str) -> bool:
+    """Return whether the font FONT can be loaded on this computer."""
     try:
         ImageFont.truetype(font, 16)
     except OSError:
@@ -74,6 +78,7 @@ def find_font() -> str | None:
 
 
 def template_files() -> list[Path]:
+    """Return every file of the character template, sorted."""
     return sorted(path for path in TEMPLATE.rglob("*") if path.is_file())
 
 
@@ -98,7 +103,7 @@ def colour_for(character: str) -> Colour:
     return (red, green, blue, 255)
 
 
-def draw_figure(path: Path, character: str) -> None:
+def starter_figure(character: str) -> Image.Image:
     """Draw a simple standing figure to make the portraits from until the real art is ready."""
     image = Image.new("RGBA", FIGURE_SIZE)
     draw = ImageDraw.Draw(image)
@@ -110,8 +115,13 @@ def draw_figure(path: Path, character: str) -> None:
     draw.ellipse((160, 105, 180, 125), fill=INK)
     draw.ellipse((220, 105, 240, 125), fill=INK)
     draw.arc((165, 130, 235, 180), 20, 160, fill=INK, width=6)
+    return image
+
+
+def draw_figure(path: Path, character: str) -> None:
+    """Draw the starter figure and save it at PATH, making its folder if needed."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    image.save(path)
+    starter_figure(character).save(path)
 
 
 def plain_nameplates(root: Path) -> None:
@@ -123,6 +133,10 @@ def plain_nameplates(root: Path) -> None:
 
 
 def ui_settings(character: str, full_name: str, font: str | None) -> dict[str, object]:
+    """Return the "ui" section of character.json for a new character.
+
+    The nameplate font is left out when there is none.
+    """
     settings: dict[str, object] = {
         "figure": FIGURE.format(id=character),
         "head_box": "auto",
@@ -137,15 +151,17 @@ def ui_settings(character: str, full_name: str, font: str | None) -> dict[str, o
 
 
 def write_settings(root: Path, ui_config: Mapping[str, object]) -> None:
+    """Write a new character's first character.json, with its id and UI_CONFIG."""
     save_settings(root, {"id": root.name, "ui": dict(ui_config)})
 
 
 # --------------------------------------------------------------------------- new character
 
 
-def fills_for(character: str, full_name: str, gender: str, author: str) -> dict[str, str]:
+def fills_for(character: str, full_name: str, gender: str, author: str, voice: str) -> dict[str, str]:
     """Return what the template's placeholders stand for."""
     return {
+        "voice": voice,
         "id": character,
         "ID": character.upper(),
         "full_name": full_name,
@@ -167,17 +183,30 @@ def make(root: Path, repo: Path, fills: Mapping[str, str]) -> None:
     write_settings(root, ui_settings(root.name, fills["full_name"], font))
 
 
-def create(repo: Path, character: str, full_name: str, *, gender: str = "NEUTRAL", author: str = "") -> Path:
-    """Make REPO/CHARACTER and return its folder. Build it next (tools/build.py).
+@dataclass(frozen=True)
+class Choices:
+    """What a new character is made with, besides its id and full name.
+
+    voice=None picks one for the gender (DEFAULT_VOICE).
+    """
+
+    gender: str = "NEUTRAL"
+    author: str = ""
+    voice: str | None = None
+
+
+def create(repo: Path, character: str, full_name: str, choices: Choices = Choices()) -> Path:
+    """Make REPO/CHARACTER and return its folder. Build it next (`dst build`).
 
     The files are made in a scratch folder first and moved into place at the end, so a
     problem part-way leaves nothing behind.
     """
     check_id(repo, character)
     check_name(full_name)
-    check_gender(gender)
-    check_author(author)
+    check_gender(choices.gender)
+    check_author(choices.author)
+    voice = check_voice(choices.voice or DEFAULT_VOICE[choices.gender])
     with tempfile.TemporaryDirectory(dir=repo, prefix=".dst-new-") as scratch:
         made = Path(scratch) / character
-        make(made, repo, fills_for(character, full_name, gender, author))
+        make(made, repo, fills_for(character, full_name, choices.gender, choices.author, voice))
         return made.rename(repo / character)

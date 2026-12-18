@@ -46,6 +46,8 @@ class Part(_PartSource, total=False):
 
 
 class Atlas(TypedDict):
+    """One 2048-pixel texture sheet being filled, with the position where the next part goes."""
+
     img: Image.Image
     x: int
     y: int
@@ -126,6 +128,10 @@ def _crop_box(img: Image.Image) -> tuple[int, int, int, int]:
 
 
 def pack(parts: list[Part]) -> list[Atlas]:
+    """Pack the parts onto atlas sheets, tallest first, filling rows left to right.
+
+    Each part is given its atlas number and position.
+    """
     order = sorted(range(len(parts)), key=lambda i: -parts[i]["crop"].height)
     atlases: list[Atlas] = []
     cur: Atlas | None = None
@@ -174,6 +180,11 @@ def build(
     out_zip: Path | str,
     anim_bin: Path | str | None = None,
 ) -> tuple[list[Part], list[Atlas]]:
+    """Compile a DST build archive from a Spriter export.
+
+    Pack the frames into atlas textures and write build.bin and the atlas-N.tex files (plus anim.bin
+    when ANIM_BIN is given) into OUT_ZIP. Return the parts and atlases.
+    """
     parts = load_parts(exported_dir, scml_path)
     atlases = pack(parts)
     symbols: dict[str, list[BuildFrame]] = {}

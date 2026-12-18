@@ -233,6 +233,7 @@ def outline(
 def compose(
     rgb: NDArray[np.float32], alpha: NDArray[np.float32], ox: float, oy: float, s: float
 ) -> Image.Image:
+    """Scale the colour and alpha by S, place them at (OX, OY) on a blank frame and clear faint haze."""
     img = Image.fromarray(np.dstack([np.clip(rgb, 0, 255), alpha]).astype(np.uint8), "RGBA")
     width = int(img.width * s)
     height = int(img.height * s)

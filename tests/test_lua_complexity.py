@@ -33,10 +33,14 @@ def too_complex(path: Path) -> list[str]:
 
 
 class LuaComplexity(unittest.TestCase):
+    """Tests that the Lua in the mods stays simple."""
+
     def test_mods_have_lua(self) -> None:
+        """Check that Lua files were found, so the complexity test is not empty."""
         self.assertTrue(any(mod_lua_files()))
 
     def test_every_function_is_simple(self) -> None:
+        """Check that no Lua function is over the complexity limit."""
         problems = [problem for path in mod_lua_files() for problem in too_complex(path)]
         self.assertEqual(problems, [], "split these into smaller functions:\n" + "\n".join(problems))
 

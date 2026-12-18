@@ -100,7 +100,8 @@ tools, testing and sharing.
 
 The short version, for people who've done it before:
 
-1. Run `python -m uv run tools/dst.py new brave_bea --name "Brave Bea"`. It makes the
+1. Run `python -m uv run tools/dst.py new brave_bea --full-name "Brave Bea"` (it also takes
+   every `dst set` option, like `--title` and `--perk`). It makes the
    folder with working code, a placeholder look, `character.json`, a `README.md` and a copy
    of the top-level `install.sh` (the same file; it notices it's inside a character folder
    and installs only that character). When you change `install.sh`, copy it to every

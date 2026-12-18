@@ -24,6 +24,8 @@ BOX = re.compile(r"\d+,\d+,\d+,\d+")
 
 @dataclass(frozen=True)
 class Pictures:
+    """The pictures `art` can set: painting, ghost, whether to cut out the painting, and head box."""
+
     painting: Path | None = None
     ghost: Path | None = None
     cutout: bool = False
@@ -36,6 +38,7 @@ def head_box(value: str) -> str | list[int]:
 
 
 def box_numbers(value: str) -> list[int]:
+    """Return the four numbers of a LEFT,TOP,RIGHT,BOTTOM head box, or raise ValueError."""
     if not BOX.fullmatch(value.replace(" ", "")):
         raise ValueError(
             f"--head-box: use auto, or LEFT,TOP,RIGHT,BOTTOM like 100,20,300,230 (got {value!r})"
@@ -44,6 +47,7 @@ def box_numbers(value: str) -> list[int]:
 
 
 def ordered_box(box: list[int], value: str) -> list[int]:
+    """Return the box if LEFT is less than RIGHT and TOP is less than BOTTOM, else raise ValueError."""
     left, top, right, bottom = box
     if left >= right or top >= bottom:
         raise ValueError(
@@ -64,6 +68,7 @@ def copy_in(root: Path, picture: Path, name: str) -> str:
 
 
 def target(picture: Path, name: str) -> str:
+    """Return where a picture lives in the mod: the concept folder, NAME and its lower-case extension."""
     return f"{CONCEPT}/{name}{picture.suffix.lower()}"
 
 
@@ -78,6 +83,7 @@ Snapshot = dict[Path, bytes | None]
 
 
 def snapshot(paths: list[Path]) -> Snapshot:
+    """Return the bytes of each path (None if it does not exist) so they can be put back later."""
     return {path: path.read_bytes() if path.is_file() else None for path in paths}
 
 
@@ -88,6 +94,7 @@ def restore(saved: Snapshot) -> None:
 
 
 def put_back(path: Path, data: bytes | None) -> None:
+    """Write DATA back to PATH, or delete PATH if it did not exist before (DATA is None)."""
     if data is not None:
         path.write_bytes(data)
     elif path.is_file():
@@ -95,6 +102,7 @@ def put_back(path: Path, data: bytes | None) -> None:
 
 
 def with_painting(root: Path, settings: character.Settings, pictures: Pictures) -> character.Settings:
+    """Return the settings pointing at the painting: copied in, and cut out first if asked."""
     if pictures.painting is None:
         return settings
     painting = copy_in(root, pictures.painting, f"{root.name}_painting")
@@ -109,10 +117,12 @@ def with_painting(root: Path, settings: character.Settings, pictures: Pictures) 
 
 
 def without(settings: character.Settings, name: str) -> character.Settings:
+    """Return a copy of the settings with the one named entry left out."""
     return {key: value for key, value in settings.items() if key != name}
 
 
 def with_ghost(root: Path, settings: character.Settings, pictures: Pictures) -> character.Settings:
+    """Return the settings with the ghost picture copied in and set as the ghost figure."""
     if pictures.ghost is None:
         return settings
     ghost = copy_in(root, pictures.ghost, f"{root.name}_ghost")
@@ -120,6 +130,7 @@ def with_ghost(root: Path, settings: character.Settings, pictures: Pictures) -> 
 
 
 def with_head_box(settings: character.Settings, pictures: Pictures) -> character.Settings:
+    """Return the settings with the head box set, if one was given."""
     if pictures.head_box is None:
         return settings
     return {**settings, "ui": {**settings.get("ui", {}), "head_box": head_box(pictures.head_box)}}
@@ -142,6 +153,7 @@ def set_pictures(root: Path, pictures: Pictures) -> list[str]:
 
 
 def pointed_at(root: Path, pictures: Pictures) -> list[str]:
+    """Copy the pictures in, save the new settings and check them. Returns the settings that changed."""
     before = character.read_settings(root)
     after = with_head_box(with_ghost(root, with_painting(root, before, pictures), pictures), pictures)
     character.write_settings(root, after)
@@ -158,10 +170,12 @@ def check_pictures(pictures: Pictures) -> None:
 
 
 def cutout_alone(pictures: Pictures) -> bool:
+    """Return True if a cutout was asked for but no painting was given to cut out."""
     return pictures.cutout and pictures.painting is None
 
 
 def changed_settings(before: character.Settings, after: character.Settings) -> list[str]:
+    """Return the names of the settings (`ui.NAME`, `cutout`) that differ between BEFORE and AFTER."""
     ui_before, ui_after = before.get("ui", {}), after.get("ui", {})
     changed = [f"ui.{name}" for name in sorted(ui_after) if ui_before.get(name) != ui_after[name]]
     return changed + ["cutout"] * (before.get("cutout") != after.get("cutout"))

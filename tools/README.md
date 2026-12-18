@@ -7,6 +7,7 @@ or with `--help` after a command, for the details. [The art guide](../docs/4-mak
 includes a minimal configuration and a complete portrait example.
 
 ```sh
+python -m uv run tools/dst.py slice brave_bea        # drop brave_bea-concept.jpg in brave_bea/ first
 python -m uv run tools/dst.py build awesome_isla      # or --all
 python -m uv run tools/dst.py verify awesome_isla     # or --all; also finds stale art and add-ons
 python -m uv run tools/dst.py check                   # formatting, linting, types and tests
@@ -27,13 +28,22 @@ python -m uv run tools/dst.py check                   # formatting, linting, typ
 - the shared Lua copies are up to date, and every library the code requires is listed in `"lua"`;
 - the character's `install.sh` is the same as the top-level one.
 
+It also notes anything still placeholder (see `dst next`). That's a reminder, not a
+failure: a character with the template's look still builds and plays.
+
+Every command's `--help` ends with the guide that explains it, and so does every error.
+
 | Module | What it does |
 | --- | --- |
-| `dst.py` | The command line: `new`, `add`, `remove`, `set`, `items`, `art`, `rename`, `list`, `build`, `verify`, `install`, `doctor`, `check`. |
+| `dst.py` | The command line: `new`, `add`, `remove`, `set`, `items`, `art`, `slice`, `rename`, `next`, `speech`, `list`, `build`, `verify`, `install`, `doctor`, `check`. `--dry-run` (on `new`, `add`, `remove`, `set`, `items`, `art`, `slice`, `rename`) runs the command on a scratch copy of the character and lists the files it would add, change or remove. |
+| `nextsteps.py` | What's still placeholder in a character (the template body, the drawn portraits, the starter text and speech, items on stand-in art), and the commands that replace it: `dst next`, and notes in `new`, `set`, `list` and `verify`. |
+| `item_art.py` | Which art each item uses (own, stand-in, or own but not switched on), and `dst verify`'s check that every name in `scripts/<id>_item_art.lua` is in the character's anim files and atlases. |
+| `speech.py` | `dst speech`: the character's own lines, which add-on lines are still defaults (from each `addon.json`'s `"speech"`), and, with `--game-dir`, its coverage of Wilson's lines. |
 | `scaffold.py` | `dst new`: fills `common/templates/character/` and draws the placeholder art. |
 | `addons.py` | `dst add` and `remove`: the blocks in `modmain.lua`, the add-on's files, and its record in `character.json`. |
-| `edit.py` | `dst set` and `items`: finds each setting's one line and changes only its value. |
+| `edit.py` | `dst set` and `items`: finds each setting's one line (or the lobby bios' block) and changes only its value. |
 | `art.py` | `dst art`: copies pictures in and points `character.json` at them. |
+| `slice_concept.py` | `dst slice` extracts transparent front-view pieces, a cut preview and editable polygons. See [the slicing guide](../docs/4-make-the-art.md#slice-a-front-view-concept). |
 | `rename.py` | `dst rename`: copies the character under its new id, whole words only. |
 | `lua_libs.py` | Copies shared Lua from `common/lua/` into each character, with requires renamed. |
 | `stamp.py` | Fingerprints the art's inputs at build time, so stale art is noticed. |
@@ -69,6 +79,31 @@ pixel pivots and packs cropped frames into DXT5 atlases. Verification compares
 the complete archive payloads and regenerated UI files. It checks for literal
 asset paths in the Lua files of mods using this repository's registration style.
 An art-only project can omit both Lua entry points. Test gameplay in DST separately.
+
+## Writing an add-on
+
+An add-on is a folder `common/addons/<kind>/<preset>/`; the kind is the folder it's in
+(`pet`, `perk`, `item`), so `dst add`, `dst list` and the tests find a new one without
+any code change. It holds:
+
+- `modmain.lua`: the block `dst add` puts between the `-- [dst add-on: ...]` markers in the
+  character's `modmain.lua`.
+- `addon.json`:
+  - `description`: one line for `dst list`.
+  - `settings`: each `--set` name, with `type` (`number`, or `integer` for counts),
+    `default` (as text), `help`, and optional `minimum` and `maximum`.
+  - `files`: template file -> where it goes in the character, like
+    `"prefab.lua": "scripts/prefabs/{{id}}_bow.lua"`.
+  - `lua`: shared libraries it needs (below).
+  - `speech`: every line its `modmain.lua` fills in, like `"ANNOUNCE_BONUS_FISH"` or
+    `"DESCRIBE.{{ID}}_BOW"`, for `dst speech` (`tests/test_text_speech_art.py` checks it
+    matches the code).
+- The template files. In them and in `modmain.lua`, `{{id}}`, `{{ID}}`, `{{name}}` and each
+  setting's `{{name}}` are filled in (escaped for Lua strings); item templates also get
+  `{{item_art_module}}` (see "Give items their own art" in guide 4).
+
+`tests/test_lua_compiles.py` adds every preset to a character with awkward names and
+compiles the result, and `common/` Lua is held to the same complexity limit as below.
 
 ## Shared Lua libraries
 
@@ -125,6 +160,20 @@ point in pixels from the upper left. Resizing a frame keeps the pixel pivot unle
 you supply a new one. The toolkit publishes sprite PNGs and SCML in the two export
 folders and generated PNGs in `tools/concept/`. Keep private helper images elsewhere.
 UI output filenames and atlas element names come from `ui.assets(root, character)`.
+
+### Custom equipment
+
+Keep the item symbols, `<id>_<item>.scml` and `anim.bin` together under
+`tools/items/<id>_<item>/` inside the mod. Supply a matching
+`images/inventoryimages/<id>_<item>.png` and a Lua table in `scripts/<id>_item_art.lua`.
+Each entry supplies its assets, bank, build, clip, inventory atlas and equipped
+symbol as used by the preset. The bow uses the whole table for bow, arrow,
+shot and quiver. See Watniss for that layout and Winnick for a thrown trap.
+
+Run `dst add item <id> <preset>` after adding the sources to bind the preset.
+The standard build compiles these item ZIPs and inventory textures. Verification
+checks the source frames, banks, atlases and bindings. Other presets keep their
+stock art. Check attachment points and state transitions in the game.
 
 For a single rig, see `python -m uv run tools/build_anim.py --help` and
 `python -m uv run tools/verify_build.py --help`.

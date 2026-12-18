@@ -1,0 +1,21 @@
+{
+  "description": "Nightmares in tents: sleeping in a Tent (or Walter's portable tent) wakes the character after a few seconds, loses sanity and says so. Bedrolls and the Siesta Lean-to are fine.",
+  "lua": ["lines"],
+  "settings": {
+    "seconds": {
+      "type": "number",
+      "default": "4",
+      "help": "seconds asleep in a tent before the nightmare wakes them, from 0 to 60",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "sanity": {
+      "type": "number",
+      "default": "10",
+      "help": "sanity the nightmare costs, from 0 to 200",
+      "minimum": 0,
+      "maximum": 200
+    }
+  },
+  "speech": ["ANNOUNCE_TENT_NIGHTMARE"]
+}

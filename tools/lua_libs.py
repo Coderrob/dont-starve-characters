@@ -32,6 +32,7 @@ def available() -> list[str]:
 
 
 def is_distinct_list(value: object) -> TypeGuard[list[str]]:
+    """Return whether VALUE is a list with no repeated items."""
     return isinstance(value, list) and len(set(value)) == len(value)
 
 
@@ -45,6 +46,7 @@ def check_names(libraries: object) -> None:
 
 
 def namespace(mod: str, library: str) -> str:
+    """Return the folder name of LIBRARY's copy in mod MOD, like "mod_petkit"."""
     return f"{mod}_{library}"
 
 
@@ -81,6 +83,7 @@ def render(source: Path, mod: str, libraries: Sequence[str]) -> str:
 
 
 def sources(library: str) -> list[Path]:
+    """Return the Lua files of the shared library, sorted."""
     return sorted((COMMON / library).rglob("*.lua"))
 
 
@@ -123,6 +126,7 @@ def stale(root: Path, libraries: Sequence[str]) -> list[Path]:
 
 
 def remove_if_empty(directory: Path) -> None:
+    """Remove DIRECTORY if it exists and has nothing in it."""
     if directory.is_dir() and not any(directory.iterdir()):
         directory.rmdir()
 
@@ -149,18 +153,22 @@ def remove_stale(root: Path, libraries: Sequence[str]) -> int:
 
 
 def listed(word: str, root: Path, paths: Iterable[Path]) -> list[str]:
+    """Return a line for each path, as "WORD path", with paths relative to ROOT."""
     return [f"{word} {path.relative_to(root).as_posix()}" for path in paths]
 
 
 def missing(files: dict[Path, str]) -> list[Path]:
+    """Return the paths in FILES that don't exist."""
     return [path for path in files if not path.is_file()]
 
 
 def is_edited(path: Path, text: str) -> bool:
+    """Return whether PATH exists and its text differs from TEXT."""
     return path.is_file() and read(path) != text
 
 
 def edited(files: dict[Path, str]) -> list[Path]:
+    """Return the paths in FILES whose text was changed from what's expected."""
     return [path for path, text in files.items() if is_edited(path, text)]
 
 

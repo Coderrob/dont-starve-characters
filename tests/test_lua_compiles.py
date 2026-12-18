@@ -45,33 +45,39 @@ COMPILE = lua51.LuaRuntime().eval(
 
 
 def problem(path: Path) -> str | None:
+    """Return the Lua compile error for the file, or None if it compiles."""
     found: str | None = COMPILE(read(path), "@" + path.as_posix())
     return found
 
 
 def lua_files(root: Path) -> list[Path]:
+    """Return every .lua file under ROOT, sorted."""
     return sorted(root.rglob("*.lua"))
 
 
 class Compiles(unittest.TestCase):
+    """Tests that the Lua the toolkit writes compiles."""
+
     def assert_compiles(self, files: list[Path]) -> None:
+        """Check that there are files and that each one compiles."""
         self.assertTrue(files)
         for path in files:
             with self.subTest(path=path.as_posix()):
                 self.assertIsNone(problem(path))
 
     def test_every_character_and_shared_lua(self) -> None:
+        """Check that the Lua of every character in the repository and the shared Lua compiles."""
         characters = [modinfo.parent for modinfo in sorted(REPO.glob("*/modinfo.lua"))]
         self.assertIn(REPO / "awesome_isla", characters)
         mods = [path for root in characters for path in lua_files(root) if "tools" not in path.parts]
         self.assert_compiles(mods + lua_files(REPO / "common" / "lua"))
 
     def test_a_new_character_with_every_add_on(self) -> None:
+        """Check that a new character with every add-on and awkward text compiles and stays simple."""
         with tempfile.TemporaryDirectory() as tmp, patch.object(character, "REPO", Path(tmp)):
             shutil.copyfile(REPO / "install.sh", Path(tmp) / "install.sh")
-            root = scaffold.create(
-                Path(tmp), "brave_bea", HOSTILE_NAME, gender="FEMALE", author=HOSTILE_AUTHOR
-            )
+            choices = scaffold.Choices(gender="FEMALE", author=HOSTILE_AUTHOR)
+            root = scaffold.create(Path(tmp), "brave_bea", HOSTILE_NAME, choices)
             for kind in addons.kinds():
                 for preset in addons.presets(kind):
                     addons.add(root, kind, preset)

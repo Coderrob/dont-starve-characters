@@ -12,12 +12,12 @@ import argparse
 from pathlib import Path
 
 import numpy as np
+from numpy.typing import NDArray
 from PIL import Image, ImageDraw, ImageFilter
 
 # Mask values used while flood-filling a greyscale working image.
 CANDIDATE = 255  # close enough to the background colour
 REACHED = 128  # background reachable from the border
-POCKET = 100  # the enclosed pocket being measured
 
 BACKGROUND_DISTANCE = 22  # max channel difference from the background colour
 POCKET_DISTANCE = 12  # stricter difference for enclosed pockets
@@ -25,7 +25,33 @@ MIN_POCKET = 150  # smaller enclosed pockets are paint, not background
 EDGE_MIN, EDGE_MAX = 0.02, 0.98  # alpha range of the feathered edge
 
 
-def cutout(src: Path | str) -> Image.Image:
+def large_pockets(mask: NDArray[np.bool_]) -> NDArray[np.bool_]:
+    """Keep four-connected patches without rescanning the image for each JPEG speck."""
+    padded = np.pad(mask, 1)
+    width = padded.shape[1]
+    remaining = bytearray(padded.tobytes())
+    kept = np.zeros(padded.size, dtype=bool)
+    for start in np.flatnonzero(padded).tolist():
+        if not remaining[start]:
+            continue
+        remaining[start] = 0
+        patch = [start]
+        # Iteration includes the neighbours appended to the queue.
+        for pixel in patch:
+            for neighbour in (pixel - 1, pixel + 1, pixel - width, pixel + width):
+                if remaining[neighbour]:
+                    remaining[neighbour] = 0
+                    patch.append(neighbour)
+        if len(patch) >= MIN_POCKET:
+            kept[patch] = True
+    return kept.reshape(padded.shape)[1:-1, 1:-1]
+
+
+def cutout(src: Path | str, *, preserve_colour: bool = False) -> Image.Image:
+    """Return the painting with its paper background made transparent and cropped to the figure.
+
+    The background is the area joined to the border whose colour is close to the border's median colour.
+    """
     with Image.open(src) as original:
         im = original.convert("RGB")
     a = np.asarray(im).astype(np.int32)
@@ -48,19 +74,11 @@ def cutout(src: Path | str) -> Image.Image:
     bgmask = c == REACHED
 
     # 2. enclosed pockets that are essentially pure background colour
-    tight = Image.fromarray(np.where((dist < POCKET_DISTANCE) & ~bgmask, CANDIDATE, 0).astype(np.uint8))
-    t = np.asarray(tight).copy()
-    ys, xs = np.nonzero(t == CANDIDATE)
-    done = np.zeros_like(t, bool)
-    for y, x in zip(ys, xs, strict=True):
-        if done[y, x] or tight.getpixel((int(x), int(y))) != CANDIDATE:
-            continue
-        ImageDraw.floodfill(tight, (int(x), int(y)), POCKET)
-        comp = np.asarray(tight) == POCKET
-        done |= comp
-        if comp.sum() >= MIN_POCKET:
-            bgmask |= comp
-        tight.paste(0, mask=Image.fromarray((comp * 255).astype(np.uint8)))
+    candidates = (dist < POCKET_DISTANCE) & ~bgmask
+    if preserve_colour:
+        # Brown locks can be as dark as charcoal but have a different hue.
+        candidates &= np.ptp(a - bg, axis=2) < POCKET_DISTANCE
+    bgmask |= large_pockets(candidates)
 
     # 3. alpha: figure = not background, feathered by a pixel
     alpha = Image.fromarray(np.where(bgmask, 0, 255).astype(np.uint8))
@@ -78,6 +96,10 @@ def cutout(src: Path | str) -> Image.Image:
 
 
 def save_cutout(src: Path | str, dst: Path | str) -> None:
+    """Cut the background out of SRC and save it as a PNG at DST.
+
+    Raise ValueError if DST is SRC itself or if nothing is left once the background is removed.
+    """
     output = Path(dst)
     if Path(src).resolve() == output.resolve():
         raise ValueError("The cutout needs a separate output file")

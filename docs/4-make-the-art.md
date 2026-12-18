@@ -38,6 +38,48 @@ The ID must match the folder name. Use lowercase letters, digits and underscores
 starting with a letter. The toolkit derives both build names, the atlas names and
 the texture names from this ID. You can add the optional sections below independently.
 
+## Slice a front-view concept
+
+Drop one picture in the character folder, for example `brave_bea/brave_bea-concept.jpg`.
+PNG, JPG and JPEG work. Use one standing figure facing forward, arms down, feet apart,
+with a large head and a transparent or evenly colored background. Then run
+
+```sh
+python -m uv run tools/dst.py slice brave_bea
+```
+
+Use `--painting path/to/picture.png` for another filename, or `--dry-run` to list the
+outputs without keeping them. Each run creates a fresh `brave_bea/concept-slices/`
+folder (then `concept-slices-2/`, and so on). Normal installs skip these folders.
+Your current rig, character settings and portraits stay untouched.
+
+1. Open `preview.png` to check the cyan cuts on the trimmed `figure.png`. The tool
+   estimates the neck, coat hem and centre between the feet. It exports the head,
+   torso and both arms, hands, legs and feet as transparent PNGs. Left and right
+   refer to the viewer. Check `remainder.png` for pixels outside the cuts, such as a
+   trailing braid. It only appears when there are leftover pixels.
+2. For a closer fit, edit `layout.json`. Each key names a PNG and each value is a
+   polygon of at least three integer `[x, y]` points measured from the top left of
+   **figure.png**. For example, add `"pin": [[100, 210], [125, 210], [125, 234], [100, 234]]`
+   for a badge at those coordinates. Polygons can overlap. Use lowercase letters,
+   digits and underscores, starting with a letter. You can also supply your own
+   layout from the start for a different pose.
+3. Run again with your edited file. The new folder contains the revised PNGs and
+   `boxes.json`, which records each trimmed piece's left, top, right and bottom
+   edges in figure pixels. The right and bottom edges are exclusive.
+
+```sh
+python -m uv run tools/dst.py slice brave_bea --layout brave_bea/concept-slices/layout.json
+```
+
+To make menu art, pass the chosen figure to `dst art --painting` with the four
+numbers from the `head` entry in its `boxes.json` as `--head-box`, separated by commas.
+The figure already has transparency, so omit `--cutout`.
+
+The pieces are starting artwork. Review boundaries where clothing, hands or hair
+overlap. One view cannot supply hidden edges, profile and rear artwork, separate
+expressions or the ghost. Paint those and fit each piece to its rig as described below.
+
 ## Draw the player and ghost sprites
 
 DST animates separate body parts. A portrait alone cannot tell the game how a
@@ -108,6 +150,29 @@ nameplates, omit `font` and supply `images/names_brave_bea.png` and
 nameplate PNGs it already has instead of failing the build. If you leave out the entire
 `ui` section, supply all twelve PNGs in the layout of the copied mod, including
 `modicon.png`. The toolkit compiles them without redrawing them.
+
+## Give items their own art
+
+Items from `dst add item` (the bow, the trident, ...) borrow the game's art until you give
+them yours. `dst list` shows which: `item bow (stand-in art)` or `item bow (own art)`. Each
+item's stand-in is the `art` table in `scripts/brave_bea_<item>_def.lua`, and its
+comments name every picture it needs. Watniss (`watniss/`) is a complete example.
+
+1. For each item, make a rig folder `tools/items/brave_bea_<item>/` with its PNG symbols,
+   its Spriter file and its `anim.bin` (the ground, held and other animations). Once the
+   file in step 2 exists, `dst build` compiles it into `anim/brave_bea_<item>.zip`, and its picture into
+   `images/inventoryimages/brave_bea_<item>.tex` and `.xml`.
+2. Name the art in `scripts/brave_bea_item_art.lua`: one table per item (or per piece: the
+   bow has `bow`, `arrow`, `shot` and `quiver`), with the same keys as the stand-in
+   (`assets`, `bank`, `build`, `anim`, `swap_build`, `swap_symbol`, `image`, `atlas`, ...).
+3. Run `dst add item brave_bea <item>` again. It switches the item to your art once both
+   the rig folder and `brave_bea_item_art.lua` exist; until then `dst next` reminds you.
+
+`dst verify` reads your anim files and checks every name in `brave_bea_item_art.lua`
+against them: banks, builds, held and worn symbols, animations, files and atlas pictures.
+A misspelled name otherwise only shows up in the game as an invisible or frozen item.
+Names that don't start with `brave_bea_` are the game's own, like the quiver's
+`ui_icepack_2x3` window, and aren't checked.
 
 ## Build and verify
 

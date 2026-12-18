@@ -14,7 +14,10 @@ from verify_build import load_zip, render_frame, verify
 
 
 class CharacterBuild(unittest.TestCase):
+    """Tests for compiling and verifying a build archive from a tiny Spriter export."""
+
     def setUp(self) -> None:
+        """Create a one-sprite export, its Spriter file and an animation bank in a temporary folder."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -31,12 +34,15 @@ class CharacterBuild(unittest.TestCase):
         self.write_scml(self.entry)
 
     def write_scml(self, entries: str) -> None:
+        """Write the Spriter file with the given file entries."""
         self.scml.write_text(f"<spriter_data><folder>{entries}</folder></spriter_data>", encoding="utf-8")
 
     def compile(self, bank: Path | str | None = None) -> None:
+        """Compile the test export into the archive, with an optional animation bank."""
         build(self.folder, self.scml, "example", self.archive, bank)
 
     def test_round_trip(self) -> None:
+        """Check that a build is repeatable, verifies, decodes to the right frame and draws back."""
         self.compile(str(self.bank))
         data = self.archive.read_bytes()
         self.compile(self.bank)
@@ -52,6 +58,7 @@ class CharacterBuild(unittest.TestCase):
         self.assertEqual(rendered.getchannel("A").getextrema(), (128, 128))
 
     def test_build_only_and_transparent_frame(self) -> None:
+        """Check that a fully transparent frame builds and verifies, with no anim.bin without a bank."""
         Image.new("RGBA", (8, 8)).save(self.sprite)
         self.compile()
         self.assertEqual(verify(self.archive, self.folder), 1)
@@ -59,6 +66,7 @@ class CharacterBuild(unittest.TestCase):
             self.assertCountEqual(archive.namelist(), ["build.bin", "atlas-0.tex"])
 
     def test_stale_assets(self) -> None:
+        """Check that verify fails when the bank, the Spriter file or a sprite changes after the build."""
         self.compile(self.bank)
         self.bank.write_bytes(b"ANIM changed")
         with self.assertRaisesRegex(ValueError, "anim.bin"):
@@ -72,6 +80,7 @@ class CharacterBuild(unittest.TestCase):
             verify(self.archive, self.folder)
 
     def test_unregistered_sprite_and_extra_archive_member(self) -> None:
+        """Check that verify fails for an extra archive member and for a sprite the Spriter file lacks."""
         self.compile()
         with ZipFile(self.archive, "a") as z:
             z.writestr("old.tex", b"stale")
@@ -83,6 +92,7 @@ class CharacterBuild(unittest.TestCase):
             verify(self.archive, self.folder)
 
     def test_invalid_scml(self) -> None:
+        """Check that Spriter files with missing, repeated, badly named or wrong file entries are rejected."""
         for entries in (
             "",
             self.entry * 2,
@@ -96,12 +106,14 @@ class CharacterBuild(unittest.TestCase):
                 load_parts(self.folder, self.scml)
 
     def test_oversized_frame(self) -> None:
+        """Check that a frame bigger than the atlas is refused."""
         self.write_scml(self.entry.replace('width="8"', f'width="{ATLAS + 1}"'))
         Image.new("RGBA", (ATLAS + 1, 8), "white").save(self.sprite)
         with self.assertRaisesRegex(ValueError, "atlas"):
             self.compile()
 
     def test_missing_bank_preserves_previous_build(self) -> None:
+        """Check that a build with a missing bank fails and leaves the earlier archive untouched."""
         self.compile()
         previous = self.archive.read_bytes()
         with self.assertRaises(FileNotFoundError):

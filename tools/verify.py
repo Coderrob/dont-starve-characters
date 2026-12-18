@@ -8,10 +8,33 @@ from pathlib import Path
 
 import addons
 import character
+import item_art
 import lua_libs
 import stamp
 import ui
 import verify_build
+
+
+def item_registration(root: Path, bindings: Path, source: str) -> set[str]:
+    """Catch a custom rig with a prefab still pointing at the stock art, or vice versa."""
+    registered = set(re.findall(r'\{\s*"(?:IMAGE|ATLAS|ANIM)"\s*,\s*"([^"]+)"\s*\}', source))
+    rigs = {folder.name for folder in character.item_sources(root)}
+    expected = {Path(p).stem for p in registered if p.startswith(f"anim/{root.name}_")}
+    missing = expected - rigs
+    if missing:
+        raise ValueError(f"Missing item rigs under tools/items: {sorted(missing)}")
+    for kind, preset in addons.installed(root):
+        if kind != "item":
+            continue
+        name = f"{root.name}_{preset}"
+        definition = root / "scripts" / f"{name}_def.lua"
+        if not definition.is_file():
+            continue
+        if item_art.requires_art(definition.read_text(encoding="utf-8"), root.name) != (name in rigs):
+            raise ValueError(
+                f"Check {bindings.name} and tools/items/{name}, then run dst add item {root.name} {preset}"
+            )
+    return registered
 
 
 def check_registration(root: Path, paths: Iterable[Path]) -> None:
@@ -29,6 +52,8 @@ def check_registration(root: Path, paths: Iterable[Path]) -> None:
     registered = set(
         re.findall(r"""\bAsset\s*\(\s*["'](?:IMAGE|ATLAS|ANIM)["']\s*,\s*["']([^"']+)["']\s*\)""", text)
     )
+    bindings = root / "scripts" / f"{root.name}_item_art.lua"
+    registered.update(item_registration(root, bindings, code(bindings) if bindings.is_file() else ""))
     info = code(root / "modinfo.lua")
     registered.update(re.findall(r"""(?m)^\s*icon(?:_atlas)?\s*=\s*["']([^"']+)["']""", info))
     missing = {p.relative_to(root).as_posix() for p in paths} - registered
@@ -37,6 +62,10 @@ def check_registration(root: Path, paths: Iterable[Path]) -> None:
 
 
 def verify(root: Path, settings: character.Settings) -> str:
+    """Check the character's archives, UI textures, atlases and Lua registration against the sources.
+
+    Return a summary of what was verified; raise ValueError for the first thing that is out of date.
+    """
     frames = 0
     paths: list[Path] = []
     for folder, archive, bank in character.builds(root, settings):
@@ -87,6 +116,7 @@ def verify_all(root: Path, settings: character.Settings) -> str:
         + addons.problems(root)
         + addons.library_problems(root, settings.get("lua", []))
         + installer_problems(root)
+        + item_art.problems(root)
     )
     if found:
         raise ValueError("; ".join(found))

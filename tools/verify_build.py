@@ -14,6 +14,7 @@ from ktex import decode_tex, unpremultiply
 
 
 def render_frame(build: Build, atlases: Sequence[Image.Image], frame: Frame) -> Image.Image:
+    """Draw one frame of a build back into an image, by copying its atlas rectangles to their places."""
     vs = build["verts"][frame["ai"] : frame["ai"] + frame["ac"]]
     # The frame sizes and vertices are floats, so round() already returns an int.
     canvas = Image.new("RGBA", (round(frame["w"]), round(frame["h"])))

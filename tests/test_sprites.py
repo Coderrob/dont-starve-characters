@@ -12,7 +12,10 @@ from sprites import SpriteSet, compose, recolor
 
 
 class SpriteTests(unittest.TestCase):
+    """Tests for recolouring, composing and saving sprite frames."""
+
     def test_recolor_keeps_ink_and_alpha(self) -> None:
+        """Check that recolour changes only the main colour and keeps dark ink and transparency."""
         original = Image.new("RGBA", (3, 1))
         original.putdata([(0, 0, 0, 255), (240, 0, 0, 130), (240, 0, 0, 0)])
         result = recolor(original, (240, 0, 0), (0, 40, 120))
@@ -21,6 +24,7 @@ class SpriteTests(unittest.TestCase):
         self.assertEqual(result.getpixel((2, 0)), (240, 0, 0, 0))
 
     def test_compose_aligns_different_pivots(self) -> None:
+        """Check that compose lines images up on their pivots and returns the combined pivot."""
         image, pivot = compose(
             [(Image.new("RGBA", (4, 4), "red"), (2, 2)), (Image.new("RGBA", (3, 3), "blue"), (0, 3))]
         )
@@ -30,6 +34,7 @@ class SpriteTests(unittest.TestCase):
         self.assertEqual(image.getpixel((4, 0)), (0, 0, 255, 255))
 
     def test_generate_roundtrip(self) -> None:
+        """Check that edited frames save to a new folder, load back with their pivots and keep the rest."""
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "base"
             out = Path(tmp) / "another_character"

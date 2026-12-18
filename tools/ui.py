@@ -10,6 +10,7 @@ from xml.etree import ElementTree as ET
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from character import item_sources
 from ktex import write_tex
 
 GOLD_PAPER = (226, 190, 120)
@@ -56,10 +57,13 @@ def assets(root: Path | str, character: str) -> dict[Path, str]:
     """Map source PNG paths to the element names DST requests in their XML."""
     # The wardrobe and nameplates use different element and texture names.
     aliases = {"oval": f"{character}_none_oval.tex", "name": f"{character}.tex", "gold": f"{character}.tex"}
-    return {
+    images = {
         path: aliases.get(role, path.with_suffix(".tex").name)
         for role, path in _paths(Path(root), character).items()
     }
+    for folder in item_sources(Path(root)):
+        images[Path(root) / "images/inventoryimages" / f"{folder.name}.png"] = f"{folder.name}.tex"
+    return images
 
 
 def _load(path: Path) -> Image.Image:
@@ -121,6 +125,7 @@ def fit(
     scale: float = 1.0,
     anchor: tuple[float, float] = (0.5, 0.5),
 ) -> Image.Image:
+    """Crop the picture to what is drawn, scale it to fit SIZE (times SCALE) and place it by ANCHOR."""
     bb = img.getbbox()
     img = img.crop(bb)
     s = min(size[0] / img.width, size[1] / img.height) * scale
@@ -133,6 +138,7 @@ def fit(
 
 
 def outline(img: Image.Image, color: tuple[int, int, int], px: int) -> Image.Image:
+    """Return the picture with a solid COLOR outline PX pixels wide drawn around its opaque part."""
     a = img.getchannel("A").filter(ImageFilter.MaxFilter(px * 2 + 1))
     base = Image.new("RGBA", img.size, (*color, 0))
     base.putalpha(a)
@@ -141,6 +147,7 @@ def outline(img: Image.Image, color: tuple[int, int, int], px: int) -> Image.Ima
 
 
 def silhouette(img: Image.Image) -> Image.Image:
+    """Return a solid black copy of the picture that keeps its transparency."""
     out = Image.new("RGBA", img.size, (0, 0, 0, 0))
     out.putalpha(img.getchannel("A"))
     return Image.composite(Image.new("RGBA", img.size, (0, 0, 0, 255)), out, img.getchannel("A"))
@@ -150,6 +157,7 @@ def silhouette(img: Image.Image) -> Image.Image:
 # name plates: cut-paper letters with a drop shadow, DST style
 # --------------------------------------------------------------------------- #
 def paper(size: tuple[int, int], base: Sequence[int], seed: int) -> Image.Image:
+    """Return a SIZE sheet of mottled BASE-coloured paper; the same SEED gives the same sheet."""
     r = np.random.default_rng(seed)
     noise = r.normal(0, 1, (size[1] // 4 + 1, size[0] // 4 + 1))
     smooth = Image.fromarray(((noise - np.min(noise)) / np.ptp(noise) * 255).astype(np.uint8)).resize(
@@ -170,6 +178,10 @@ def paper(size: tuple[int, int], base: Sequence[int], seed: int) -> Image.Image:
 
 
 def name_plate(text_lines: object, base: Sequence[int], seed: int, font_path: str) -> Image.Image:
+    """Return the character's name as inked, slightly rotated letters on paper (one or two lines).
+
+    Raise ValueError if TEXT_LINES is not one or two nonempty strings.
+    """
     plate_w, plate_h = 876, 434
     mask = Image.new("L", (plate_w, plate_h))
     rr = random.Random(3)  # noqa: S311 - seeded jitter for reproducible art, not security

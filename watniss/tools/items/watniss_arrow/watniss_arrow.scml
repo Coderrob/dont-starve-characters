@@ -1,0 +1,8 @@
+<spriter_data scml_version="1.0">
+  <folder id="0" name="flight">
+    <file id="0" name="flight/flight-0.png" width="226" height="226" pivot_x="0.5" pivot_y="0.5" />
+  </folder>
+  <folder id="1" name="ground">
+    <file id="0" name="ground/ground-0.png" width="192" height="192" pivot_x="0.5" pivot_y="0.5" />
+  </folder>
+</spriter_data>

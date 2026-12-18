@@ -1,0 +1,24 @@
+{
+  "description": "A trident only this character can craft (1 Log, 3 Flint, 1 Rope): a spear-like weapon that hits harder and lasts longer than a spear.",
+  "files": {
+    "trident_def.lua": "scripts/{{id}}_trident_def.lua",
+    "prefab.lua": "scripts/prefabs/{{id}}_trident.lua"
+  },
+  "settings": {
+    "damage": {
+      "type": "number",
+      "default": "42.5",
+      "help": "damage per hit (a Spear does 34, the game's Strident Trident 51 on land)",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "uses": {
+      "type": "integer",
+      "default": "200",
+      "help": "hits before it breaks (a Spear lasts 150)",
+      "minimum": 1,
+      "maximum": 1000
+    }
+  },
+  "speech": ["DESCRIBE.{{ID}}_TRIDENT"]
+}

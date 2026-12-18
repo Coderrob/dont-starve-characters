@@ -1,0 +1,49 @@
+{
+  "id": "watniss",
+  "lua": ["lines"],
+  "ui": {
+    "figure": "tools/concept/watniss_figure.png",
+    "head_box": [0, 0, 1012, 1062],
+    "ghost": "tools/concept/ghost_portrait.png",
+    "portrait_frame": "@shared/templates/bigportrait_frame.png",
+    "modicon_frame": "@shared/templates/modicon_frame.png",
+    "name_lines": ["WATNISS"],
+    "font": "impact.ttf",
+    "reuse_nameplates_if_font_missing": true
+  },
+  "addons": {
+    "item bow": {
+      "files": {
+        "scripts/watniss_bow_def.lua": "bb821de8dad5c38f",
+        "scripts/prefabs/watniss_bow.lua": "23fad19c8ab80014"
+      },
+      "settings": {
+        "damage": "34",
+        "close_bonus": "0.25",
+        "range": "12",
+        "uses": "100",
+        "arrows": "4"
+      }
+    },
+    "perk afraid_of_dark": {
+      "files": {},
+      "settings": {
+        "multiplier": "2"
+      }
+    },
+    "perk needs_company": {
+      "files": {},
+      "settings": {
+        "points": "5",
+        "radius": "12"
+      }
+    },
+    "perk tent_nightmares": {
+      "files": {},
+      "settings": {
+        "seconds": "4",
+        "sanity": "10"
+      }
+    }
+  }
+}

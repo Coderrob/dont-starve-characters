@@ -1,0 +1,56 @@
+{
+  "id": "winnick",
+  "lua": ["lines"],
+  "ui": {
+    "figure": "tools/concept/winnick_figure.png",
+    "head_box": [0, 0, 1025, 1101],
+    "ghost": "tools/concept/ghost_portrait.png",
+    "portrait_frame": "@shared/templates/bigportrait_frame.png",
+    "modicon_frame": "@shared/templates/modicon_frame.png",
+    "name_lines": ["WINNICK"],
+    "font": "impact.ttf",
+    "reuse_nameplates_if_font_missing": true
+  },
+  "addons": {
+    "item trident": {
+      "files": {
+        "scripts/winnick_trident_def.lua": "db92ecd1963a2645",
+        "scripts/prefabs/winnick_trident.lua": "7f21d5afbd3e5163"
+      },
+      "settings": {
+        "damage": "42.5",
+        "uses": "200"
+      }
+    },
+    "item trap_basket": {
+      "files": {
+        "scripts/winnick_trap_basket_def.lua": "7c038d4da1647c36",
+        "scripts/prefabs/winnick_trap_basket.lua": "f99541c5eed7c1fc"
+      },
+      "settings": {
+        "range": "8"
+      }
+    },
+    "perk fishing": {
+      "files": {},
+      "settings": {
+        "wait": "0.4",
+        "bonus_chance": "0.3"
+      }
+    },
+    "perk loves_fish": {
+      "files": {},
+      "settings": {
+        "bonus": "1.5",
+        "sanity": "5"
+      }
+    },
+    "perk fish_slap": {
+      "files": {},
+      "settings": {
+        "damage": "20",
+        "spoil_per_hit": "0.05"
+      }
+    }
+  }
+}

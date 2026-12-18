@@ -47,12 +47,16 @@ def too_complex(path: Path) -> list[str]:
 
 
 class PythonComplexity(unittest.TestCase):
+    """Tests that the toolkit's Python functions stay simple."""
+
     def test_new_modules_are_covered(self) -> None:
+        """Check that new modules are held to the limit and the exempt list has no missing files."""
         self.assertIn(TOOLS / "dst.py", modules())
         present = {path.name for path in TOOLS.glob("*.py")}
         self.assertEqual(OLDER_ART_TOOLS - present, set(), "remove modules that are gone from the list")
 
     def test_every_function_is_simple(self) -> None:
+        """Check that no function in the checked modules is over the complexity limit."""
         problems = [problem for path in modules() for problem in too_complex(path)]
         self.assertEqual(problems, [], "split these into smaller functions:\n" + "\n".join(problems))
 

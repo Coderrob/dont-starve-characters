@@ -1,0 +1,17 @@
+{
+  "description": "A rock disguise only this character can craft (4 Rocks, 1 Rope): wear it, use it to hide like the Bush Hat, and creatures after them forget them. Hiding needs Rocks in the inventory (they aren't used up).",
+  "files": {
+    "rock_disguise_def.lua": "scripts/{{id}}_rock_disguise_def.lua",
+    "prefab.lua": "scripts/prefabs/{{id}}_rock_disguise.lua"
+  },
+  "settings": {
+    "rocks": {
+      "type": "integer",
+      "default": "3",
+      "help": "Rocks they must carry to hide (a whole number; 0 means none). They aren't used up",
+      "minimum": 0,
+      "maximum": 20
+    }
+  },
+  "speech": ["ANNOUNCE_NEED_ROCKS", "DESCRIBE.{{ID}}_ROCK_DISGUISE"]
+}

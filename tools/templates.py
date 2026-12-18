@@ -17,6 +17,11 @@ def lua_escape(value: str) -> str:
     return "".join(LUA_ESCAPES.get(char, char) for char in value)
 
 
+def unescape_lua(text: str) -> str:
+    """Return the text a double-quoted Lua string stands for (undoing lua_escape)."""
+    return re.sub(r"\\(.)", lambda match: {"n": "\n", "r": "\r"}.get(match.group(1), match.group(1)), text)
+
+
 def fill(text: str, values: Mapping[str, str]) -> str:
     """Return TEXT with every {{placeholder}} replaced from VALUES."""
 

@@ -40,19 +40,44 @@ we shorten that to `dst`, so `dst set` means `python -m uv run tools/dst.py set`
 Type this on one line. `--gender` is one of `FEMALE`, `MALE`, `ROBOT`, `NEUTRAL` or `PLURAL`.
 
 ```sh
-python -m uv run tools/dst.py new brave_bea --name "Brave Bea" --gender FEMALE
+python -m uv run tools/dst.py new brave_bea --full-name "Brave Bea" --gender FEMALE
 ```
 
-It takes a few seconds and ends with a line like
-`Next: python -m uv run tools/dst.py install brave_bea, then see docs/3-write-the-code.md`.
-Now there is a new folder, `brave_bea`, next to `awesome_isla`.
+It takes a few seconds. Now there is a new folder, `brave_bea`, next to `awesome_isla`.
+The tool tells you what it made, what it chose for you, and your next steps:
 
-Two more options: `--author "Your Name"` puts your name on the **Mods** screen (without
-it, the tool uses your Git name), and `--no-build` skips making the art for now.
+```text
+Made brave_bea in D:\dont-starve-characters\brave_bea
+  code: modinfo.lua, modmain.lua and scripts/, from common/templates/character
+  placeholder art: the template's body in exported/, and a drawn figure for the portraits ...
+  author: Your Name (from git's user.name); change it with `dst set brave_bea --author ...`
+  voice: willow (picked for FEMALE); change it with `dst set brave_bea --voice ...`
+Next steps for brave_bea (see them again with `dst next brave_bea`):
+  write its select-screen text: ... set brave_bea --title "The ..." --quote "..." ...
+  ...
+```
+
+You can give the select-screen text straight away, too. `dst new` takes every option
+`dst set` takes (below), so one command can make a finished-looking character:
+
+```sh
+python -m uv run tools/dst.py new brave_bea --full-name "Brave Bea" --gender FEMALE --title "The Fearless" --quote "Nothing scares me!" --perk "Never gets scared" --perk "Hates the dark" --about "Bea isn't afraid of anything. Almost."
+```
+
+More options: `--author "Your Name"` puts your name on the **Mods** screen (without it, the
+tool uses your Git name), `--voice wendy` picks whose voice sounds they use (without it,
+one is picked for the gender), `--no-build` skips making the art for now, and `--dry-run`
+shows what would be made without making anything.
 
 The folder name must use lowercase letters, digits and `_`, and start with a letter. It
 can't be a name the game already uses, like `wilson`. The in-game name is the last word of
-the full name (`Bea`); you can change it with `dst set` (below).
+the full name (`Bea`); give `--name Bea` to choose it, or change it later with `dst set`.
+(Older versions of these guides used `--name` for the full name. That still works when
+there's no `--full-name`, with a note.)
+
+Lost track of what's left to do? `dst next brave_bea` lists what's still placeholder (the
+template body, the drawn portraits, the starter text) and the command for each. `dst list`
+and `dst verify` mention it too, without failing.
 
 To start with add-ons already in, add `--with` once for each one, like
 `--with pet --with perk:damage`. See "Add a pet or perks" below.
@@ -82,25 +107,35 @@ To change some, name them. For example:
 python -m uv run tools/dst.py set brave_bea --health 175 --speed 1.1 --title "The Fearless" --quote "Nothing scares me!"
 ```
 
+It says what each one was and is now, like `title: The Brand New -> The Fearless`. Add
+`--dry-run` to see that without changing anything. `--dry-run` works on `new`, `add`,
+`remove`, `items`, `art`, `slice` and `rename` too.
+
 | Option | What it changes |
 | --- | --- |
 | `--full-name` | The name on the select screen and the **Mods** screen. It also remakes the nameplate. Up to 30 letters, digits, spaces, `'` and `-`. |
 | `--name` | The short name the game shows in the world, and in the pet's name. Same rules as `--full-name`. |
-| `--title`, `--quote`, `--about` | The words on the select screen. |
+| `--title`, `--quote`, `--about` | The words on the select screen. `--quote` changes the wardrobe's quote too. Type the quote without quote marks: the tool adds them. |
 | `--perk` | The lines about powers on the select screen. Use it once per line; together they replace the old lines. Don't type the `*` at the start: the tool adds it. They are only words: to give the power itself, add a perk (below) or write it (guide 3). |
-| `--survivability` | How hard she is to play, like `Grim` or `Slim`. |
+| `--bio` | The lobby's favorite and least favorite things, written `Title: what it says`, like `--bio "Favorite Color: Green"`. Use it once per entry, up to 3; together they replace the old ones. |
+| `--description` | What the **Mods** screen says about your mod. |
+| `--skin-description` | What the wardrobe says about her everyday look. |
+| `--survivability` | How hard she is to survive as. The game's own characters use `Slim`, `Grim` or `None`. |
 | `--health`, `--hunger`, `--sanity` | Her stats. Wilson has 150 health, 150 hunger and 200 sanity. |
 | `--speed` | How fast she walks. 1 is normal; 1.1 is a little faster. |
-| `--voice` | Whose voice she uses, like `wilson` or `willow`. |
-| `--gender` | `FEMALE`, `MALE`, `ROBOT`, `NEUTRAL` or `PLURAL`. |
+| `--voice` | Whose voice sounds she uses: one of the game's characters, like `wilson`, `willow`, `wendy` or `wx78`. `dst new` picks one for the gender. |
+| `--gender` | `FEMALE`, `MALE`, `ROBOT`, `NEUTRAL` or `PLURAL`. The game uses it for "he", "she" or "they" in death announcements and when someone examines her skeleton. |
 | `--author`, `--version`, `--bump` | For the **Mods** screen. `--bump patch` counts `1.0.0` up to `1.0.1`; `minor` gives `1.1.0` and `major` gives `2.0.0`. Use `--version` or `--bump`, not both. |
 
 It only works on lines it recognizes. If you rewrote a line by hand, it shows the line it
 was looking for and changes nothing, so edit that one by hand too (guide 3).
 
 It changes only the line it names. Other text that mentions the name, like the "about me"
-story, the skin description, `modinfo.lua`'s description and your `README.md`, keeps the
-old name: change those by hand (guide 3).
+story, the bios, the descriptions and your `README.md`, keeps the old name: change those
+with the options above, or by hand (guide 3).
+
+`dst next`, `dst list` and `dst verify` say which text is still what `dst new` wrote, like
+`still placeholder: bios, description, speech`, so nothing ships saying "Still deciding.".
 
 ## Change starting items with `dst items`
 
@@ -111,7 +146,7 @@ python -m uv run tools/dst.py items brave_bea --add flint --add spear --remove t
 Use the item's code name (its *prefab*), like `flint` or `spear`. With no `--add` or
 `--remove`, it lists them.
 
-## Add a pet or perks (optional)
+## Add a pet, perks or items (optional)
 
 Characters can have add-ons: ready-made features that the tool wires in for you. To see
 which ones there are, and the settings each one has:
@@ -145,6 +180,13 @@ python -m uv run tools/dst.py add perk brave_bea hunger_rate --set rate=0.75
 | `armor` | Blocks part of every hit. | `share`: 0.2 blocks a fifth. Starts at 0.2; from 0 to 0.9. |
 | `hunger_rate` | Gets hungry slower or faster. | `rate`: 1 is normal. Starts at 0.75; from 0 to 10. |
 | `sanity_regen` | Slowly regains sanity. | `points` each minute. Starts at 2; below 0 drains sanity. |
+| `afraid_of_dark` | Loses sanity faster at dusk, at night and in caves. | `multiplier`: how many times the normal drain. Starts at 2; from 0 to 10. |
+| `needs_company` | At night, loses extra sanity unless another living player is near. | `points` each minute (starts at 5) and `radius` (starts at 12; 4 is about one tile). |
+| `tent_nightmares` | Sleeping in a tent, a nightmare wakes her and costs sanity. A bedroll or Siesta Lean-to is fine. | `seconds` before she wakes (starts at 4) and `sanity` lost (starts at 10). |
+| `enemy_magnet` | Nearby creatures that can fight pick on him. Pets, followers and Chester don't. | `radius` (starts at 8) and `period`, seconds between checks (starts at 2). |
+| `fishing` | With a fishing rod at a pond, fish bite sooner, and sometimes he catches two. | `wait`: share of the normal wait, starts at 0.4. `bonus_chance` starts at 0.3. |
+| `loves_fish` | Fish foods give more hunger and sanity. | `bonus` multiplier (starts at 1.5) and extra `sanity` per fish (starts at 5). |
+| `fish_slap` | He can hold a live fish and hit with it. Each hit makes it go off a little. Only he can. | `damage` (starts at 20) and `spoil_per_hit` (starts at 0.05). |
 
 Write numbers like `1.5` or `0.5`, not `.5`. There are several perks, so always name the
 one you mean: `dst add perk brave_bea` alone asks you to choose.
@@ -153,6 +195,25 @@ The tool remembers your settings, so running `add` again keeps them. To change o
 `add` again with a new `--set`. `remove` takes an add-on out again, like
 `dst remove perk brave_bea damage`. If you changed one of an add-on's files, `remove`
 leaves it in place; add `--force` to delete it anyway.
+
+Items are things only your character can craft, from their own tab in the crafting menu.
+They use the game's art (a blow dart, the Bush Hat and so on) until you give them your own:
+each item's `scripts/brave_bea_<item>_def.lua` has one `art` table that names its pictures (guide 4 shows how to use your own).
+
+```sh
+python -m uv run tools/dst.py add item brave_bea trident
+python -m uv run tools/dst.py add item brave_bea bow --set damage=40 --set range=14
+```
+
+| Item | What it is | Recipe | Settings |
+| --- | --- | --- | --- |
+| `bow` | A bow, arrows and a quiver. Wear the quiver (body slot, holds only the arrows) and the bow shoots one arrow per shot, from far away. Arrows hit harder the closer the target. With no arrows it only bashes. | Bow: 1 Rope, 3 Twigs. 4 arrows: 1 Twigs, 1 Crow Feather, 1 Flint. Quiver: 1 Pig Skin, 1 Rope. | `damage` (34), `close_bonus` (0.25 = a quarter more up close), `range` (12), `uses` (100), `arrows` made per craft (4) |
+| `baguette` | A stale baguette that fights like a spear, only harder. She starts with one. | 3 Seeds, 1 Ash | `damage` (51), `uses` (150) |
+| `trident` | A trident that fights like a spear. | 1 Log, 3 Flint, 1 Rope | `damage` (42.5), `uses` (200) |
+| `rock_disguise` | Worn on the head; use it to hide like the Bush Hat, and creatures after her forget her. Moving ends it. Needs Rocks in the inventory (they aren't used up). | 4 Rocks, 1 Rope | `rocks` needed (3; 0 for none) |
+| `trap_basket` | The game's trap, but thrown. It catches what the trap catches where it lands; otherwise it lands as a set trap. | 6 Cut Grass, 2 Twigs, 1 Rope | `range` (8) |
+
+Counts like `uses`, `arrows` and `rocks` are whole numbers.
 
 ## Rename your character with `dst rename`
 

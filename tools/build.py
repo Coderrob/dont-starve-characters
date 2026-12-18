@@ -19,6 +19,10 @@ from verify import verify
 
 
 def compile_character(root: Path, settings: character.Settings) -> None:
+    """Rebuild everything the settings ask for inside ROOT.
+
+    That is the Lua libraries, the cutout, generated art, animation archives and UI images.
+    """
     lua_libs.write(root, settings.get("lua", []))
     lua_libs.remove_stale(root, settings.get("lua", []))
     if "cutout" in settings:
@@ -42,6 +46,7 @@ def compile_character(root: Path, settings: character.Settings) -> None:
 
 
 def unchanged(src: Path, dst: Path) -> bool:
+    """Return True if DST already holds what SRC holds (for a ZIP, the same members with the same bytes)."""
     if not dst.is_file():
         return False
     if src.suffix != ".zip":
@@ -58,6 +63,7 @@ def unchanged(src: Path, dst: Path) -> bool:
 
 
 def outputs(root: Path, settings: character.Settings) -> Iterator[Path]:
+    """Yield every file a build produces, so they can be copied out of the staging folder."""
     yield from lua_libs.expected(root, settings.get("lua", []))
     if "cutout" in settings:
         yield character.local(root, settings["cutout"]["output"])
@@ -76,6 +82,10 @@ def outputs(root: Path, settings: character.Settings) -> Iterator[Path]:
 
 
 def build(root: Path, settings: character.Settings) -> str:
+    """Build the character in a temporary copy, verify it, then copy over only the files that changed.
+
+    Return a summary such as 'verified ..., N files updated'. Nothing is published if any step fails.
+    """
     # Work in isolation. A bad face frame or font must not leave half a mod
     # rebuilt. Only publish known outputs after the complete validation pass.
     missing = addons.library_problems(root, settings.get("lua", []))

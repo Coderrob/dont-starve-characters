@@ -55,6 +55,7 @@ class SpriteSet:
     """
 
     def __init__(self, scml: Path | str) -> None:
+        """Load every frame the Spriter file lists, with its image and pivot; nothing is edited yet."""
         self.scml = Path(scml)
         parts = load_parts(self.scml.parent, self.scml)
         self._frames: dict[tuple[str, int], Part] = {(p["symbol"], p["num"]): p for p in parts}
@@ -62,15 +63,18 @@ class SpriteSet:
         self._geometry: dict[str, dict[str, str]] = {}
 
     def indices(self, symbol: str) -> list[int]:
+        """Return the sorted frame numbers of SYMBOL, or raise ValueError if there are none."""
         ids = sorted(i for name, i in self._frames if name == symbol)
         if not ids:
             raise ValueError(f"{self.scml}: missing symbol {symbol!r}")
         return ids
 
     def image(self, symbol: str, index: int) -> Image.Image:
+        """Return the image of one frame of SYMBOL."""
         return self._frames[symbol, index]["img"]
 
     def pivot(self, symbol: str, index: int) -> tuple[float, float]:
+        """Return a frame's pivot in pixels from its top-left corner (y counted down)."""
         p = self._frames[symbol, index]
         return p["px"] * p["img"].width, (1 - p["py"]) * p["img"].height
 
@@ -104,6 +108,11 @@ class SpriteSet:
         self.transform(symbol, lambda image, _i: Image.new("RGBA", image.size))
 
     def save(self, destination: Path | str) -> None:
+        """Write the edited frames and a copy of the Spriter file to DESTINATION.
+
+        Only file entries whose size or pivot changed are rewritten; the rest of the XML is kept as is.
+        Raise ValueError if DESTINATION is the template's own folder.
+        """
         dst = Path(destination)
         if dst.resolve() == self.scml.parent.resolve():
             raise ValueError("Sprite output must be separate from the template")

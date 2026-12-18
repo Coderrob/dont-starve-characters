@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 import addons
+import anim_rename
 import character
 from textfiles import read, write
 
@@ -43,18 +44,25 @@ def id_pattern(old: str) -> re.Pattern[str]:
 
 
 def upper_pattern(old: str) -> re.Pattern[str]:
+    """Match the capitalised form of OLD as a whole word, like BEA but not BEARD."""
     return re.compile(rf"(?<![A-Z0-9]){re.escape(old.upper())}(?![A-Z0-9])")
 
 
 def renamed_text(text: str, old: str, new: str) -> str:
+    """Return TEXT with every whole-word use of OLD, in lowercase and in capitals, changed to NEW."""
     return upper_pattern(old).sub(new.upper(), id_pattern(old).sub(new, text))
 
 
 def renamed_path(relative: str, old: str, new: str) -> str:
+    """Return the file path RELATIVE with whole-word uses of OLD changed to NEW."""
     return id_pattern(old).sub(new, relative)
 
 
 def is_text(path: Path) -> bool:
+    """Return whether PATH is a text file whose contents should be renamed.
+
+    Pictures and shared scripts are only copied.
+    """
     return path.suffix.lower() in TEXT_SUFFIXES and path.name not in KEEP_AS_IS
 
 
@@ -65,10 +73,12 @@ def renamed_value(value: object, old: str, new: str) -> object:
 
 
 def renamed_string(value: str, old: str, new: str) -> str:
+    """Rename the id in a path string, leaving `@shared/` paths alone."""
     return value if value.startswith("@shared/") else renamed_path(value, old, new)
 
 
 def renamed_list(value: list[object], old: str, new: str) -> list[object]:
+    """Return VALUE with each item renamed."""
     return [renamed_value(item, old, new) for item in value]
 
 
@@ -91,11 +101,13 @@ RENAMERS: dict[type, Callable[[Any, str, str], object]] = {
 
 
 def copy_settings(source: Path, target: Path, old: str, new: str) -> None:
+    """Write TARGET's character.json as SOURCE's, with the id renamed."""
     target.mkdir(parents=True, exist_ok=True)
     character.write_settings(target, renamed_settings(character.read_settings(source), old, new))
 
 
 def copy_file(source: Path, target: Path, old: str, new: str) -> None:
+    """Copy one file to TARGET, renaming inside it if it's text and rewriting character.json specially."""
     if source.name == SETTINGS:
         copy_settings(source.parent, target.parent, old, new)
         return
@@ -103,14 +115,30 @@ def copy_file(source: Path, target: Path, old: str, new: str) -> None:
         write(target, renamed_text(read(source), old, new))
         return
     target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(source, target)
+    target.write_bytes(BINARY.get(source.name, kept)(source.read_bytes(), old, new))
+
+
+def kept(data: bytes, _old: str, _new: str) -> bytes:
+    """Return DATA as it is: pictures and other files without names in them."""
+    return data
+
+
+def renamed_rig(data: bytes, old: str, new: str) -> bytes:
+    """Return an item rig's anim.bin with its bank, symbol and layer names renamed."""
+    return anim_rename.renamed_anim(data, lambda name: renamed_path(name, old, new))
+
+
+# Binary files whose names must be renamed inside, by file name.
+BINARY = {"anim.bin": renamed_rig}
 
 
 def files(root: Path) -> list[Path]:
+    """Return every file under ROOT worth copying, sorted."""
     return sorted(path for path in root.rglob("*") if is_kept_file(path))
 
 
 def is_kept_file(path: Path) -> bool:
+    """Return whether PATH is a file that isn't Python's cache."""
     return path.is_file() and "__pycache__" not in path.parts
 
 
@@ -161,10 +189,12 @@ def shared_texts() -> list[str]:
 
 
 def code_files() -> list[Path]:
+    """Return the template, add-on and library files whose code could clash with an id."""
     return [path for path in COMMON.rglob("*") if is_code(path)]
 
 
 def is_code(path: Path) -> bool:
+    """Return whether PATH is a Lua or JSON file."""
     return path.suffix in CODE_SUFFIXES and path.is_file()
 
 
@@ -175,6 +205,7 @@ def clash(old: str) -> str | None:
 
 
 def names_in(text: str, patterns: list[re.Pattern[str]]) -> list[str]:
+    """Return every whole name in TEXT that one of PATTERNS matches."""
     return [match.group(0) for pattern in patterns for match in pattern.finditer(text)]
 
 
@@ -196,10 +227,12 @@ def check_old(repo: Path, old: str) -> Path:
 
 
 def is_character(source: Path, old: str) -> bool:
+    """Return whether SOURCE is a folder with a character.json and OLD is a valid character id."""
     return character.ID.fullmatch(old) is not None and (source / SETTINGS).is_file()
 
 
 def refuse_clash(old: str) -> None:
+    """Raise ValueError if OLD is part of a name the game or the tools use."""
     used = clash(old)
     if used is not None:
         raise ValueError(
