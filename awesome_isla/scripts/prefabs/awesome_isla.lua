@@ -1,4 +1,5 @@
 local MakePlayerCharacter = require "prefabs/player_common"
+local Lines = require "awesome_isla_lines/lines"
 
 local assets = {
   Asset("SCRIPT", "scripts/prefabs/player_common.lua"),
@@ -40,21 +41,37 @@ end
 -- up, so shadow creatures never come for her. Lunacy mode (the lunar island and
 -- Lunar Grotto) is left alone, because "full" there means full enlightenment, which
 -- attracts gestalts instead.
-local function KeepSane(inst)
-  local sanity = inst.components.sanity
-  if sanity == nil or inst:HasTag("playerghost") then
-    return
-  end
-  if sanity:IsLunacyMode() or inst._isla_refilling then
-    return
-  end
-  -- GetPercent can stay at zero under induced insanity. DoDelta also fires
-  -- sanitydelta at the penalty cap, even when the value cannot increase.
-  local missing = sanity:GetMaxWithPenalty() - sanity.current
+local function IsSanityLeftAlone(inst)
+  return inst:HasTag("playerghost") or inst.components.sanity:IsLunacyMode() or inst._isla_refilling
+end
+
+local function CanRefillSanity(inst)
+  return inst.components.sanity ~= nil and not IsSanityLeftAlone(inst)
+end
+
+-- GetPercent can stay at zero under induced insanity, so measure against the cap.
+local function MissingSanity(sanity)
+  return sanity:GetMaxWithPenalty() - sanity.current
+end
+
+-- DoDelta fires sanitydelta again (even at the penalty cap), so guard against
+-- refilling from inside the refill.
+local function RefillSanity(inst, amount)
+  inst._isla_refilling = true
+  inst.components.sanity:DoDelta(amount, false)
+  inst._isla_refilling = nil
+end
+
+local function TopUpSanity(inst)
+  local missing = MissingSanity(inst.components.sanity)
   if missing > 0 then
-    inst._isla_refilling = true
-    sanity:DoDelta(missing, false)
-    inst._isla_refilling = nil
+    RefillSanity(inst, missing)
+  end
+end
+
+local function KeepSane(inst)
+  if CanRefillSanity(inst) then
+    TopUpSanity(inst)
   end
 end
 
@@ -68,28 +85,45 @@ end
 -- Enemies can't hurt her: any health loss caused by another entity
 -- (monsters, other players, traps) or by Charlie in the dark is ignored.
 -- Healing still works.
-local function BlockEnemyDamage(inst, amount, overtime, cause, ignore_invincible, afflicter, ignore_absorb)
-  if amount < 0 and ((afflicter ~= nil and afflicter ~= inst) or cause == "darkness") then
-    return true
-  end
-  if inst._awesome_isla_old_redirect ~= nil then
-    return inst._awesome_isla_old_redirect(inst, amount, overtime, cause, ignore_invincible, afflicter, ignore_absorb)
-  end
-  return false
+local function IsFromSomeoneElse(inst, cause, afflicter)
+  return cause == "darkness" or (afflicter ~= nil and afflicter ~= inst)
 end
 
-local function OnAttacked(inst, data)
-  if inst.components.talker == nil or inst:HasTag("playerghost") then
-    return
-  end
-  local now = GetTime()
-  if inst._awesome_isla_last_quip ~= nil and now - inst._awesome_isla_last_quip < BLOCKED_QUIP_COOLDOWN then
-    return
-  end
-  local lines = STRINGS.CHARACTERS.AWESOME_ISLA ~= nil and STRINGS.CHARACTERS.AWESOME_ISLA.ANNOUNCE_ISLA_BLOCKED or nil
-  if lines ~= nil and #lines > 0 then
+local function IsBlockedDamage(inst, amount, cause, afflicter)
+  return amount < 0 and IsFromSomeoneElse(inst, cause, afflicter)
+end
+
+-- Whatever redirect the health component had before hers (if any) still gets its say.
+local function OldRedirect(inst, ...)
+  local old = inst._awesome_isla_old_redirect
+  return old ~= nil and old(inst, ...) or false
+end
+
+local function BlockEnemyDamage(inst, amount, overtime, cause, ignore_invincible, afflicter, ignore_absorb)
+  return IsBlockedDamage(inst, amount, cause, afflicter)
+    or OldRedirect(inst, amount, overtime, cause, ignore_invincible, afflicter, ignore_absorb)
+end
+
+local function QuipCooledDown(inst, now)
+  local last = inst._awesome_isla_last_quip
+  return last == nil or now - last >= BLOCKED_QUIP_COOLDOWN
+end
+
+local function ReadyToQuip(inst, now)
+  return Lines.CanTalk(inst) and QuipCooledDown(inst, now)
+end
+
+local function Quip(inst, line, now)
+  if line ~= nil then
     inst._awesome_isla_last_quip = now
-    inst.components.talker:Say(lines[math.random(#lines)])
+    inst.components.talker:Say(line)
+  end
+end
+
+local function OnAttacked(inst)
+  local now = GetTime()
+  if ReadyToQuip(inst, now) then
+    Quip(inst, Lines.Random(Lines.Get("AWESOME_ISLA", "ANNOUNCE_ISLA_BLOCKED")), now)
   end
 end
 

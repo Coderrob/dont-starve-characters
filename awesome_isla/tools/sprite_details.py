@@ -7,18 +7,37 @@ with stitches, hem stitching, folds, ribbed cuffs, shoe soles and laces,
 knee creases, knuckle creases). Everything is clipped to the part's own
 silhouette, so pivots and outlines stay exactly as in the template.
 """
+
+import itertools
 import math
 import random
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+from typing import NamedTuple
 
 import numpy as np
+from numpy.typing import NDArray
 from PIL import Image, ImageDraw, ImageFilter
-
 
 # Letter strokes on a unit box (x right, y down) for the letters on the shirt.
 GLYPHS = {
     "I": [[(0.5, 0.0), (0.5, 1.0)], [(0.2, 0.0), (0.8, 0.0)], [(0.2, 1.0), (0.8, 1.0)]],
-    "S": [[(0.95, 0.18), (0.75, 0.02), (0.4, 0.0), (0.12, 0.12), (0.08, 0.32), (0.3, 0.47),
-           (0.7, 0.55), (0.92, 0.7), (0.88, 0.9), (0.6, 1.0), (0.25, 0.98), (0.04, 0.82)]],
+    "S": [
+        [
+            (0.95, 0.18),
+            (0.75, 0.02),
+            (0.4, 0.0),
+            (0.12, 0.12),
+            (0.08, 0.32),
+            (0.3, 0.47),
+            (0.7, 0.55),
+            (0.92, 0.7),
+            (0.88, 0.9),
+            (0.6, 1.0),
+            (0.25, 0.98),
+            (0.04, 0.82),
+        ]
+    ],
     "L": [[(0.1, 0.0), (0.1, 1.0), (0.9, 1.0)]],
     "A": [[(0.0, 1.0), (0.5, 0.0), (1.0, 1.0)], [(0.22, 0.62), (0.78, 0.62)]],
 }
@@ -27,34 +46,65 @@ GLYPHS = {
 SS = 4
 INK = (22, 16, 14)
 
+Color = Sequence[int]
+Point = tuple[float, float]
+# Left x, top y, right x, bottom y (inclusive).
+Box = tuple[int, int, int, int]
+
+
+class Tee(NamedTuple):
+    """The tee's colours: its body, the raglan yokes, their stitching and the shirt text."""
+
+    body: Color
+    yoke: Color
+    stitching: Color
+    letters: Color
+
+
+@dataclass(frozen=True)
+class Hatching:
+    """Pen hatching over one side of a shape, and the share of the shape it covers."""
+
+    side: str = "right"
+    spacing: float = 4.0
+    angle: float = 65
+    width: float = 1.1
+    frac: float = 0.4
+    alpha: int = 210
+
+
+PEN = Hatching()
+# The hatching volume() adds over a whole part.
+BODY_HATCH = Hatching(width=1.0, frac=0.38)
+
 
 # --------------------------------------------------------------------------- #
 # masks and pixel helpers
 # --------------------------------------------------------------------------- #
-def _alpha(img):
+def _alpha(img: Image.Image) -> NDArray[np.uint8]:
     return np.asarray(img.getchannel("A"))
 
 
-def silhouette(img):
+def silhouette(img: Image.Image) -> NDArray[np.bool_]:
     return _alpha(img) > 128
 
 
-def erode(mask, px):
+def erode(mask: NDArray[np.bool_], px: int) -> NDArray[np.bool_]:
     if px <= 0:
         return mask
     m = Image.fromarray((mask * 255).astype(np.uint8), "L").filter(ImageFilter.MinFilter(px * 2 + 1))
     return np.asarray(m) > 0
 
 
-def interior(img, px=3):
-    """Silhouette minus the ink outline: where fills and details may go."""
+def interior(img: Image.Image, px: int = 3) -> NDArray[np.bool_]:
+    """Return the silhouette minus the ink outline: where fills and details may go."""
     a = np.asarray(img.convert("RGBA")).astype(np.int32)
     sil = a[:, :, 3] > 128
     not_ink = a[:, :, :3].max(2) > 70
     return erode(sil, px) & erode(not_ink | ~sil, 1) | (erode(sil, px + 2))
 
 
-def flatten(img, color, px=3):
+def flatten(img: Image.Image, color: Color, px: int = 3) -> tuple[Image.Image, NDArray[np.bool_]]:
     """Paint the interior one flat colour (drops template fringes, hearts, etc.)."""
     a = np.asarray(img.convert("RGBA")).copy()
     m = interior(img, px)
@@ -62,46 +112,50 @@ def flatten(img, color, px=3):
     return Image.fromarray(a, "RGBA"), m
 
 
-def shade_px(img, mask, factor):
+def shade_px(img: Image.Image, mask: NDArray[np.bool_], factor: float) -> Image.Image:
     a = np.asarray(img).copy().astype(np.float32)
     a[mask, :3] = np.clip(a[mask, :3] * factor, 0, 255)
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
-def darker(c, f=0.62):
+def darker(c: Color, f: float = 0.62) -> tuple[int, ...]:
     return tuple(int(v * f) for v in c)
 
 
-def lighter(c, f=0.35):
+def lighter(c: Color, f: float = 0.35) -> tuple[int, ...]:
     return tuple(int(v + (255 - v) * f) for v in c)
 
 
-def bbox(mask):
+def bbox(mask: NDArray[np.bool_]) -> Box | None:
     ys, xs = np.nonzero(mask)
     if not len(xs):
         return None
-    return xs.min(), ys.min(), xs.max(), ys.max()
+    return int(np.min(xs)), int(np.min(ys)), int(np.max(xs)), int(np.max(ys))
 
 
 # --------------------------------------------------------------------------- #
 # supersampled overlay, clipped to a mask
 # --------------------------------------------------------------------------- #
 class Layer:
-    def __init__(self, size, seed=0):
+    def __init__(self, size: tuple[int, int], seed: int = 0) -> None:
         self.size = size
-        self.r = random.Random(seed)
+        self.r = random.Random(seed)  # noqa: S311 - seeded jitter so the art is reproducible, not security
         self.img = Image.new("RGBA", (size[0] * SS, size[1] * SS))
         self.d = ImageDraw.Draw(self.img)
 
-    def line(self, pts, color, width=1.4, alpha=255):
-        self.d.line([(x * SS, y * SS) for x, y in pts], fill=tuple(color) + (alpha,),
-                    width=max(1, int(width * SS)), joint="curve")
+    def line(self, pts: Sequence[Point], color: Color, width: float = 1.4, alpha: int = 255) -> None:
+        self.d.line(
+            [(x * SS, y * SS) for x, y in pts],
+            fill=(*color, alpha),
+            width=max(1, int(width * SS)),
+            joint="curve",
+        )
 
-    def poly(self, pts, color, alpha=255):
-        self.d.polygon([(x * SS, y * SS) for x, y in pts], fill=tuple(color) + (alpha,))
+    def poly(self, pts: Sequence[Point], color: Color, alpha: int = 255) -> None:
+        self.d.polygon([(x * SS, y * SS) for x, y in pts], fill=(*color, alpha))
 
-    def apply(self, img, mask):
-        lay = self.img.resize(self.size, Image.LANCZOS)
+    def apply(self, img: Image.Image, mask: NDArray[np.bool_]) -> Image.Image:
+        lay = self.img.resize(self.size, Image.Resampling.LANCZOS)
         a = np.asarray(lay).copy()
         a[:, :, 3] = (a[:, :, 3].astype(np.float32) * mask).astype(np.uint8)
         out = img.copy()
@@ -109,57 +163,75 @@ class Layer:
         return out
 
 
-def hatch(img, mask, color, side="right", spacing=4.0, angle=65, width=1.1, frac=0.4, seed=0, alpha=210):
-    """Pen hatching over one side of the mask."""
+def hatch(
+    img: Image.Image, mask: NDArray[np.bool_], color: Color, style: Hatching = PEN, seed: int = 0
+) -> Image.Image:
+    """Draw pen hatching over one side of the mask."""
     bb = bbox(mask)
     if bb is None:
         return img
     x0, y0, x1, y1 = bb
     lay = Layer(img.size, seed)
     sel = np.zeros_like(mask)
-    split = x1 - (x1 - x0) * frac if side == "right" else x0 + (x1 - x0) * frac
+    frac = style.frac
+    split = x1 - (x1 - x0) * frac if style.side == "right" else x0 + (x1 - x0) * frac
     xs = np.arange(mask.shape[1])[None, :]
-    sel = mask & ((xs >= split) if side == "right" else (xs <= split))
-    ca, sa = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-    L = (y1 - y0) + (x1 - x0)
-    t = -L
-    while t < L:
+    sel = mask & ((xs >= split) if style.side == "right" else (xs <= split))
+    ca, sa = math.cos(math.radians(style.angle)), math.sin(math.radians(style.angle))
+    span = (y1 - y0) + (x1 - x0)
+    t: float = -span
+    while t < span:
         bx = x0 + t
         jitter = lay.r.uniform(-0.6, 0.6)
-        lay.line([(bx + jitter, y0 - 2), (bx + ca * L + jitter, y0 - 2 + sa * L)], color, width * lay.r.uniform(0.8, 1.2), alpha)
-        t += spacing * lay.r.uniform(0.85, 1.25)
+        lay.line(
+            [(bx + jitter, y0 - 2), (bx + ca * span + jitter, y0 - 2 + sa * span)],
+            color,
+            style.width * lay.r.uniform(0.8, 1.2),
+            style.alpha,
+        )
+        t += style.spacing * lay.r.uniform(0.85, 1.25)
     return lay.apply(img, sel)
 
 
-def volume(img, mask, fill, seed=0, hatch_it=True, hatch_frac=0.38, spacing=4.0):
-    """Rim shadow on the right/bottom, soft highlight on the left, plus hatching."""
+def volume(
+    img: Image.Image,
+    mask: NDArray[np.bool_],
+    fill: Color,
+    seed: int = 0,
+    hatching: Hatching | None = BODY_HATCH,
+) -> Image.Image:
+    """Add a rim shadow on the right/bottom, a soft highlight on the left, plus hatching."""
     bb = bbox(mask)
     if bb is None:
         return img
-    x0, y0, x1, y1 = bb
+    x0, _, x1, _ = bb
     cx = (x0 + x1) / 2
     xs = np.arange(mask.shape[1])[None, :]
     rim = mask & ~erode(mask, 3)
     img = shade_px(img, rim & (xs > cx), 0.82)
     hl = mask & ~erode(mask, 2) & (xs < x0 + (x1 - x0) * 0.3)
     img = shade_px(img, hl, 1.12)
-    if hatch_it and (x1 - x0) > 6:
-        img = hatch(img, mask, darker(fill, 0.55), "right", spacing, 65, 1.0, hatch_frac, seed)
+    if hatching is not None and (x1 - x0) > 6:
+        img = hatch(img, mask, darker(fill, 0.55), hatching, seed)
     return img
 
 
-def column_bottoms(mask):
+def column_bottoms(mask: NDArray[np.bool_]) -> dict[int, tuple[int, int]]:
     out = {}
     for x in range(mask.shape[1]):
         ys = np.nonzero(mask[:, x])[0]
         if len(ys):
-            out[x] = (ys.min(), ys.max())
+            out[x] = (int(np.min(ys)), int(np.max(ys)))
     return out
 
 
-def stitch_line(lay, pts, color, dash=2.2, gap=2.0, width=1.1):
+def stitch_line(
+    lay: Layer, pts: Sequence[Point], color: Color, pattern: Point = (2.2, 2.0), width: float = 1.1
+) -> None:
+    """Draw a dashed stitch along pts; pattern is the (dash, gap) length."""
+    dash, gap = pattern
     acc, on = 0.0, True
-    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+    for (xa, ya), (xb, yb) in itertools.pairwise(pts):
         seg = math.hypot(xb - xa, yb - ya)
         if seg == 0:
             continue
@@ -168,16 +240,21 @@ def stitch_line(lay, pts, color, dash=2.2, gap=2.0, width=1.1):
             step = min((dash if on else gap) - acc, seg - pos)
             if on:
                 t0, t1 = pos / seg, (pos + step) / seg
-                lay.line([(xa + (xb - xa) * t0, ya + (yb - ya) * t0), (xa + (xb - xa) * t1, ya + (yb - ya) * t1)],
-                         color, width)
+                lay.line(
+                    [(xa + (xb - xa) * t0, ya + (yb - ya) * t0), (xa + (xb - xa) * t1, ya + (yb - ya) * t1)],
+                    color,
+                    width,
+                )
             pos += step
             acc += step
             if acc >= (dash if on else gap) - 1e-6:
                 acc, on = 0.0, not on
 
 
-def hem(img, mask, color, inset=4, seed=0):
-    """Dashed stitching following the bottom edge."""
+def hem(
+    img: Image.Image, mask: NDArray[np.bool_], color: Color, inset: int = 4, seed: int = 0
+) -> Image.Image:
+    """Draw dashed stitching following the bottom edge."""
     cols = column_bottoms(mask)
     xs = sorted(cols)
     if len(xs) < 6:
@@ -188,28 +265,39 @@ def hem(img, mask, color, inset=4, seed=0):
     return lay.apply(img, mask)
 
 
-def folds(img, mask, color, n=3, seed=0, from_bottom=True):
+def folds(  # noqa: PLR0913 - a drawing recipe's knobs; from_bottom is keyword-only
+    img: Image.Image,
+    mask: NDArray[np.bool_],
+    color: Color,
+    n: int = 3,
+    seed: int = 0,
+    *,
+    from_bottom: bool = True,
+) -> Image.Image:
     bb = bbox(mask)
     if bb is None:
         return img
     x0, y0, x1, y1 = bb
-    r = random.Random(seed)
+    r = random.Random(seed)  # noqa: S311 - seeded jitter so the art is reproducible, not security
     lay = Layer(img.size, seed)
     for i in range(n):
         x = x0 + (x1 - x0) * (i + 1) / (n + 1) + r.uniform(-2, 2)
         ya = y1 - 2 if from_bottom else y0 + 2
         yb = ya - (y1 - y0) * r.uniform(0.25, 0.45) * (1 if from_bottom else -1)
-        lay.line([(x, ya), (x + r.uniform(-2, 2), (ya + yb) / 2), (x + r.uniform(-1.5, 1.5), yb)], color, 1.2, 200)
+        lay.line(
+            [(x, ya), (x + r.uniform(-2, 2), (ya + yb) / 2), (x + r.uniform(-1.5, 1.5), yb)], color, 1.2, 200
+        )
     return lay.apply(img, mask)
 
 
 # --------------------------------------------------------------------------- #
 # per-part details
 # --------------------------------------------------------------------------- #
-def torso(img, idx, GREY, MAROON, MAROON_LT, LETTER, shirt_text):
-    """Tee front/back: GREY is the body colour, MAROON/MAROON_LT the yoke and stitching."""
+def torso(img: Image.Image, idx: int, tee: Tee, shirt_text: str) -> Image.Image:
+    """Draw the tee's front/back: the body colour, with the yokes and stitching."""
+    grey, maroon, maroon_lt, letter = tee
     front = idx in (0, 1, 2, 3, 4, 5)
-    img, m = flatten(img, GREY)
+    img, m = flatten(img, grey)
     bb = bbox(m)
     if bb is None:
         return img
@@ -220,21 +308,30 @@ def torso(img, idx, GREY, MAROON, MAROON_LT, LETTER, shirt_text):
     # raglan shoulder yokes in maroon with an inked, stitched seam
     for side in (-1, 1):
         edge = x0 if side < 0 else x1
-        tri = [(edge - side * 2, y0 - 2), (cx + side * w * 0.12, y0 - 2), (edge - side * 1, y0 + (y1 - y0) * 0.42)]
-        lay.poly(tri, MAROON)
+        tri = [
+            (edge - side * 2, y0 - 2),
+            (cx + side * w * 0.12, y0 - 2),
+            (edge - side * 1, y0 + (y1 - y0) * 0.42),
+        ]
+        lay.poly(tri, maroon)
         seam = [(cx + side * w * 0.12, y0 + 1), (edge - side * 1, y0 + (y1 - y0) * 0.42)]
         lay.line(seam, INK, 1.5)
-        mid = [((seam[0][0] * (1 - t) + seam[1][0] * t), (seam[0][1] * (1 - t) + seam[1][1] * t)) for t in (0.2, 0.4, 0.6, 0.8)]
-        for (sx, sy) in mid:
-            lay.line([(sx - side * 2.5, sy - 1), (sx + side * 0.5, sy + 1.5)], MAROON_LT, 1.0)
+        mid = [
+            ((seam[0][0] * (1 - t) + seam[1][0] * t), (seam[0][1] * (1 - t) + seam[1][1] * t))
+            for t in (0.2, 0.4, 0.6, 0.8)
+        ]
+        for sx, sy in mid:
+            lay.line([(sx - side * 2.5, sy - 1), (sx + side * 0.5, sy + 1.5)], maroon_lt, 1.0)
     # ribbed collar
     dip = 4 if front else 1.5
-    collar_top = [(x0 + w * 0.22 + i * w * 0.56 / 10, y0 + 1 + dip * math.sin(math.pi * i / 10)) for i in range(11)]
-    for (px, py) in collar_top:
-        lay.line([(px, py - 1), (px, py + 4)], MAROON, 3.2)
+    collar_top = [
+        (x0 + w * 0.22 + i * w * 0.56 / 10, y0 + 1 + dip * math.sin(math.pi * i / 10)) for i in range(11)
+    ]
+    for px, py in collar_top:
+        lay.line([(px, py - 1), (px, py + 4)], maroon, 3.2)
     lay.line([(x, y + 4.5) for x, y in collar_top], INK, 1.3)
-    for (px, py) in collar_top[1:-1]:
-        lay.line([(px, py), (px, py + 3.5)], darker(MAROON, 0.6), 0.8)
+    for px, py in collar_top[1:-1]:
+        lay.line([(px, py), (px, py + 3.5)], darker(maroon, 0.6), 0.8)
     if front and shirt_text:
         # the shirt text, hand-lettered in an arc across the chest (same glyphs as the portrait)
         n = len(shirt_text)
@@ -247,32 +344,32 @@ def torso(img, idx, GREY, MAROON, MAROON_LT, LETTER, shirt_text):
             y = top + k * k * h * 0.06
             for stroke in GLYPHS.get(ch, []):  # bold purple varsity letters, as in the concept art
                 pts = [(x + px * lw, y + py * h) for px, py in stroke]
-                lay.line(pts, LETTER, max(1.4, h * 0.26))
+                lay.line(pts, letter, max(1.4, h * 0.26))
             x += lw + gap
     img = lay.apply(img, m)
-    img = folds(img, m, darker(GREY, 0.55), 2, idx)
-    img = hem(img, m, darker(GREY, 0.62), 3, idx)
-    return volume(img, m, GREY, idx)
+    img = folds(img, m, darker(grey, 0.55), 2, idx)
+    img = hem(img, m, darker(grey, 0.62), 3, idx)
+    return volume(img, m, grey, idx)
 
 
-def torso_pelvis(img, idx, COLOR):
-    """Hips of her jeans (waistband stitching along the top)."""
-    img, m = flatten(img, COLOR)
-    img = folds(img, m, darker(COLOR, 0.55), 2, idx + 20, from_bottom=False)
-    img = hem(img, m, lighter(COLOR, 0.3), 3, idx)
-    return volume(img, m, COLOR, idx + 20)
+def torso_pelvis(img: Image.Image, idx: int, color: Color) -> Image.Image:
+    """Draw the hips of her jeans (waistband stitching along the top)."""
+    img, m = flatten(img, color)
+    img = folds(img, m, darker(color, 0.55), 2, idx + 20, from_bottom=False)
+    img = hem(img, m, lighter(color, 0.3), 3, idx)
+    return volume(img, m, color, idx + 20)
 
 
-def skirt(img, idx, GREY):
-    """The template tutu becomes the flared hem of her long tee."""
-    img, m = flatten(img, GREY, px=2)
-    img = folds(img, m, darker(GREY, 0.5), 5, idx + 40)
-    img = hem(img, m, darker(GREY, 0.6), 3, idx)
-    return volume(img, m, GREY, idx + 40)
+def skirt(img: Image.Image, idx: int, grey: Color) -> Image.Image:
+    """Turn the template tutu into the flared hem of her long tee."""
+    img, m = flatten(img, grey, px=2)
+    img = folds(img, m, darker(grey, 0.5), 5, idx + 40)
+    img = hem(img, m, darker(grey, 0.6), 3, idx)
+    return volume(img, m, grey, idx + 40)
 
 
-def sleeve_upper(img, idx, MAROON, MAROON_LT):
-    img, m = flatten(img, MAROON)
+def sleeve_upper(img: Image.Image, idx: int, maroon: Color, maroon_lt: Color) -> Image.Image:
+    img, m = flatten(img, maroon)
     bb = bbox(m)
     if bb is None:
         return img
@@ -280,38 +377,38 @@ def sleeve_upper(img, idx, MAROON, MAROON_LT):
     lay = Layer(img.size, idx)
     if (y1 - y0) > 12:  # raglan seam stitched down the arm
         sx = x0 + (x1 - x0) * 0.3
-        stitch_line(lay, [(sx, y0 + 2), (sx + 1, y1 - 2)], MAROON_LT, 2.0, 1.8, 1.0)
-        lay.line([(sx - 1.5, y0 + 2), (sx - 0.5, y1 - 2)], darker(MAROON, 0.5), 0.9)
+        stitch_line(lay, [(sx, y0 + 2), (sx + 1, y1 - 2)], maroon_lt, (2.0, 1.8), 1.0)
+        lay.line([(sx - 1.5, y0 + 2), (sx - 0.5, y1 - 2)], darker(maroon, 0.5), 0.9)
     img = lay.apply(img, m)
-    return volume(img, m, MAROON, idx + 60, spacing=3.5)
+    return volume(img, m, maroon, idx + 60, replace(BODY_HATCH, spacing=3.5))
 
 
-def sleeve_lower(img, idx, pivot, MAROON, MAROON_LT):
-    """Forearm sleeve with a ribbed cuff at the end farthest from the elbow pivot."""
-    img, m = flatten(img, MAROON)
+def sleeve_lower(img: Image.Image, idx: int, pivot: Point, maroon: Color, maroon_lt: Color) -> Image.Image:
+    """Draw the forearm sleeve with a ribbed cuff at the end farthest from the elbow pivot."""
+    img, m = flatten(img, maroon)
     ys, xs = np.nonzero(m)
     if not len(xs):
         return img
     px, py = pivot
     d = np.hypot(xs - px, ys - py)
-    far = d.max()
-    cuff_len = min(7.0, (far - d.min()) * 0.3)
+    far = np.max(d)
+    cuff_len = min(7.0, (far - np.min(d)) * 0.3)
     a = np.asarray(img).copy()
     cuff = d > far - cuff_len
-    a[ys[cuff], xs[cuff], :3] = MAROON_LT
+    a[ys[cuff], xs[cuff], :3] = maroon_lt
     # ribs: alternate darker stripes across the cuff, running toward the pivot
     ang = np.arctan2(ys - py, xs - px)
     ribs = cuff & ((np.floor(ang * far / 2.6).astype(int) % 2) == 0)
-    a[ys[ribs], xs[ribs], :3] = darker(MAROON_LT, 0.78)
+    a[ys[ribs], xs[ribs], :3] = darker(maroon_lt, 0.78)
     edge = (d > far - cuff_len - 1.1) & (d <= far - cuff_len + 0.3)
     a[ys[edge], xs[edge], :3] = INK
     img = Image.fromarray(a, "RGBA")
-    return volume(img, m, MAROON, idx + 80, spacing=3.5)
+    return volume(img, m, maroon, idx + 80, replace(BODY_HATCH, spacing=3.5))
 
 
-def hand(img, idx, SKIN):
+def hand(img: Image.Image, idx: int, skin: Color) -> Image.Image:
     m = interior(img, 2)
-    img = volume(img, m, SKIN, idx + 100, hatch_it=False)
+    img = volume(img, m, skin, idx + 100, hatching=None)
     # soft shading toward the right side for roundness
     bb = bbox(m)
     if bb is None:
@@ -322,26 +419,30 @@ def hand(img, idx, SKIN):
     lay = Layer(img.size, idx)
     if (x1 - x0) > 14 and (y1 - y0) > 12:  # knuckle crease
         cy = y0 + (y1 - y0) * 0.38
-        lay.line([(x0 + (x1 - x0) * 0.3, cy), ((x0 + x1) / 2, cy + 1.2), (x0 + (x1 - x0) * 0.7, cy)],
-                 darker(SKIN, 0.72), 1.0, 220)
+        lay.line(
+            [(x0 + (x1 - x0) * 0.3, cy), ((x0 + x1) / 2, cy + 1.2), (x0 + (x1 - x0) * 0.7, cy)],
+            darker(skin, 0.72),
+            1.0,
+            220,
+        )
     return lay.apply(img, m)
 
 
-def foot(img, idx, SHOE):
-    """Sneaker: white rubber sole along the bottom, white laces, a toe-cap line."""
+def foot(img: Image.Image, idx: int, shoe: Color) -> Image.Image:
+    """Draw a sneaker: white rubber sole along the bottom, white laces, a toe-cap line."""
     m = interior(img, 2)
     cols = column_bottoms(m)
-    if not cols:
+    bb = bbox(m)
+    if bb is None:  # no interior: no columns either
         return img
     a = np.asarray(img).copy()
     sole_h = 3
     for x, (top, bot) in cols.items():
         if bot - top < 4:
             continue
-        a[bot - sole_h + 1:bot + 1, x, :3] = (242, 238, 232)
+        a[bot - sole_h + 1 : bot + 1, x, :3] = (242, 238, 232)
         a[bot - sole_h, x, :3] = INK
     img = Image.fromarray(a, "RGBA")
-    bb = bbox(m)
     x0, y0, x1, y1 = bb
     lay = Layer(img.size, idx)
     cx = (x0 + x1) / 2
@@ -353,23 +454,23 @@ def foot(img, idx, SHOE):
             lay.line([(lx - 1.6, ly - 1.2), (lx + 1.6, ly + 1.2)], (250, 250, 250), 1.1)
             lay.line([(lx - 1.6, ly + 1.2), (lx + 1.6, ly - 1.2)], (250, 250, 250), 1.1)
         tx = x1 - w * 0.3
-        lay.line([(tx, y0 + h * 0.25), (tx - 1, y1 - sole_h - 1)], darker(SHOE, 0.55), 1.0)
+        lay.line([(tx, y0 + h * 0.25), (tx - 1, y1 - sole_h - 1)], darker(shoe, 0.55), 1.0)
     img = lay.apply(img, m)
-    return volume(img, m & erode(m, 0), SHOE, idx + 120, hatch_it=False)
+    return volume(img, m & erode(m, 0), shoe, idx + 120, hatching=None)
 
 
-def leg(img, idx, LEGGING):
+def leg(img: Image.Image, idx: int, legging: Color) -> Image.Image:
     m = interior(img, 2)
     bb = bbox(m)
     if bb is None:
         return img
-    x0, y0, x1, y1 = bb
-    img = volume(img, m, LEGGING, idx + 140, spacing=3.2, hatch_frac=0.45)
+    x0, y0, _, y1 = bb
+    img = volume(img, m, legging, idx + 140, replace(BODY_HATCH, spacing=3.2, frac=0.45))
     lay = Layer(img.size, idx)
     ys, xs = np.nonzero(m)
     order = np.argsort(ys)
     mid = order[len(order) // 2]
-    kx, ky = xs[mid], ys[mid]
-    lay.line([(kx - 3, ky - 0.5), (kx, ky + 1), (kx + 3, ky - 0.5)], darker(LEGGING, 0.5), 1.1)
-    lay.line([(x0 + 2, y0 + 3), (x0 + 2.5, y1 - 3)], lighter(LEGGING, 0.25), 1.0, 160)
+    kx, ky = int(xs[mid]), int(ys[mid])
+    lay.line([(kx - 3, ky - 0.5), (kx, ky + 1), (kx + 3, ky - 0.5)], darker(legging, 0.5), 1.1)
+    lay.line([(x0 + 2, y0 + 3), (x0 + 2.5, y1 - 3)], lighter(legging, 0.25), 1.0, 160)
     return lay.apply(img, m)

@@ -1,4 +1,5 @@
 """Exercise the shared compiler using an independent miniature Spriter export."""
+
 import sys
 import tempfile
 import unittest
@@ -13,7 +14,7 @@ from verify_build import load_zip, render_frame, verify
 
 
 class CharacterBuild(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -29,14 +30,13 @@ class CharacterBuild(unittest.TestCase):
                               width="8" pivot_y="-0.5" id="1" pivot_x="1.25" />"""
         self.write_scml(self.entry)
 
-    def write_scml(self, entries):
-        self.scml.write_text(f"<spriter_data><folder>{entries}</folder></spriter_data>",
-                             encoding="utf-8")
+    def write_scml(self, entries: str) -> None:
+        self.scml.write_text(f"<spriter_data><folder>{entries}</folder></spriter_data>", encoding="utf-8")
 
-    def compile(self, bank=None):
+    def compile(self, bank: Path | str | None = None) -> None:
         build(self.folder, self.scml, "example", self.archive, bank)
 
-    def test_round_trip(self):
+    def test_round_trip(self) -> None:
         self.compile(str(self.bank))
         data = self.archive.read_bytes()
         self.compile(self.bank)
@@ -51,14 +51,14 @@ class CharacterBuild(unittest.TestCase):
         rendered = render_frame(geometry, atlases, frame)
         self.assertEqual(rendered.getchannel("A").getextrema(), (128, 128))
 
-    def test_build_only_and_transparent_frame(self):
+    def test_build_only_and_transparent_frame(self) -> None:
         Image.new("RGBA", (8, 8)).save(self.sprite)
         self.compile()
         self.assertEqual(verify(self.archive, self.folder), 1)
         with ZipFile(self.archive) as archive:
             self.assertCountEqual(archive.namelist(), ["build.bin", "atlas-0.tex"])
 
-    def test_stale_assets(self):
+    def test_stale_assets(self) -> None:
         self.compile(self.bank)
         self.bank.write_bytes(b"ANIM changed")
         with self.assertRaisesRegex(ValueError, "anim.bin"):
@@ -71,7 +71,7 @@ class CharacterBuild(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "atlas-0.tex"):
             verify(self.archive, self.folder)
 
-    def test_unregistered_sprite_and_extra_archive_member(self):
+    def test_unregistered_sprite_and_extra_archive_member(self) -> None:
         self.compile()
         with ZipFile(self.archive, "a") as z:
             z.writestr("old.tex", b"stale")
@@ -82,21 +82,26 @@ class CharacterBuild(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "glove-8.png"):
             verify(self.archive, self.folder)
 
-    def test_invalid_scml(self):
-        for entries in ("", self.entry * 2, self.entry.replace("glove-7", "glove"),
-                        self.entry.replace("hand/", "../"), self.entry.replace("1.25", "nan"),
-                        self.entry.replace('width="8"', 'width="10"')):
+    def test_invalid_scml(self) -> None:
+        for entries in (
+            "",
+            self.entry * 2,
+            self.entry.replace("glove-7", "glove"),
+            self.entry.replace("hand/", "../"),
+            self.entry.replace("1.25", "nan"),
+            self.entry.replace('width="8"', 'width="10"'),
+        ):
             with self.subTest(entries=entries), self.assertRaises(ValueError):
                 self.write_scml(entries)
                 load_parts(self.folder, self.scml)
 
-    def test_oversized_frame(self):
+    def test_oversized_frame(self) -> None:
         self.write_scml(self.entry.replace('width="8"', f'width="{ATLAS + 1}"'))
         Image.new("RGBA", (ATLAS + 1, 8), "white").save(self.sprite)
         with self.assertRaisesRegex(ValueError, "atlas"):
             self.compile()
 
-    def test_missing_bank_preserves_previous_build(self):
+    def test_missing_bank_preserves_previous_build(self) -> None:
         self.compile()
         previous = self.archive.read_bytes()
         with self.assertRaises(FileNotFoundError):

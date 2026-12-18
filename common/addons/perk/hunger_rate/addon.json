@@ -1,0 +1,12 @@
+{
+  "description": "Gets hungry faster or slower: rate 1 is normal, 0.5 is half as fast, 1.5 is half again as fast.",
+  "settings": {
+    "rate": {
+      "type": "number",
+      "default": "0.75",
+      "help": "how fast hunger drops, compared to normal",
+      "minimum": 0,
+      "maximum": 10
+    }
+  }
+}

@@ -76,6 +76,20 @@ Each friend has to do **Part 1** on their own computer. If they don't, the game 
   goes away while she's a ghost and comes back when she's revived.
 - **Monsters can't hurt her.** Damage from any other creature, player, trap, or Charlie in the dark is
   ignored. Healing still works. Every so often she says so, kindly ("Let's be friends instead!").
+- **Raises a pet Tallbird.** She starts with a Tallbird egg (and 4 rot to feed the baby). Put it on the ground and stay next
+  to it for about 30 seconds, and it hatches into a baby Tallbird that thinks she's its mom. It
+  follows her everywhere, keeping close, and fights anything that goes after her. It grows into
+  a teen after 5 days and a full Tallbird 10 days after that, and stays her friend the whole time.
+  - **It only eats rot.** Hand it rot, or it pecks up rot it finds on the ground nearby when it's
+    hungry. It needs about one rot a day, and each rot heals it too. After a few days without
+    rot it starts to starve. It doesn't get hungry while Isla is away.
+  - **It never really dies.** If it's killed or starves, it turns straight back into an egg
+    right where it was. Hatch it again and the cycle starts over, from a baby.
+  - The egg can't be eaten, cooked or spoiled, and never goes bad from the cold or heat. It
+    belongs to the first Isla who hatches it, and after that it only hatches for her. If she logs out or goes to the caves with it, she drops it,
+    just like Chester's Eye Bone. The bird stays on the surface where it is, and comes
+    back to her when she returns.
+  - An Isla from a world saved before she had a pet gets her egg the next time she loads in.
 - **Talks like a ten-year-old.** Everything she says is in her own voice: kind, excitable,
   always sharing, and a little scared of the dark.
 
@@ -90,6 +104,9 @@ Stats and starting inventory are defined in `TUNING` in `modmain.lua`.
 | `modinfo.lua`, `modmain.lua` | Mod metadata, assets, character registration, speech merge |
 | `scripts/prefabs/awesome_isla.lua` | The character prefab: stats, no-starve, no-sanity-drain, no-enemy-damage, her glow (`awesome_isla_light`) |
 | `scripts/prefabs/awesome_isla_none.lua` | Base skin (normal + ghost builds) |
+| `scripts/awesome_isla_tallbird_def.lua`, `scripts/prefabs/awesome_isla_tallbird.lua` | Her pet's definition (stats, art from the game's own Tallbird, and lines for the egg and each stage), and the prefab file that loads it. Made by `tools/dst.py add pet` from [`common/addons/pet/tallbird`](../common/addons/pet/tallbird/), which also adds the marked pet block at the end of `modmain.lua` |
+| `scripts/awesome_isla_petkit/` | How a pet behaves (hatching, following, food, guarding, growing, back to an egg). A copy of [`common/lua/petkit`](../common/lua/petkit/README.md) made by `dst build`: edit that folder, not this one |
+| `scripts/awesome_isla_lines/` | Picking and saying her lines (used by her and her pet). A copy of [`common/lua/lines`](../common/lua/lines/lines.lua), like the petkit |
 | `scripts/speech_awesome_isla.lua` | Her hand-written lines. Edit these by hand; they always win. |
 | `scripts/speech_awesome_isla_more.lua` | Generated: every other default game line, rewritten in her voice |
 | `exported/awesome_isla/` | Body-part sprites (Spriter `.scml` + PNGs) |
@@ -112,9 +129,10 @@ install this folder by itself. Rebuilding the art requires the repository's tool
 templates as well as this folder.
 
 ```sh
-python -m pip install -r tools/requirements.txt
-python tools/build.py awesome_isla
-python tools/verify.py awesome_isla
+python -m pip install uv     # once
+python -m uv sync            # once, and after the packages in pyproject.toml change
+python -m uv run tools/dst.py build awesome_isla
+python -m uv run tools/dst.py verify awesome_isla
 ```
 
 [`character.json`](character.json) selects the concept painting, templates, generator,

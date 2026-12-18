@@ -1,5 +1,14 @@
 {
   "id": "awesome_isla",
+  "lua": ["petkit", "lines"],
+  "addons": {
+    "pet tallbird": {
+      "files": {
+        "scripts/prefabs/awesome_isla_tallbird.lua": "9285e85f6b0c602f",
+        "scripts/awesome_isla_tallbird_def.lua": "e92be47adf0f9bf4"
+      }
+    }
+  },
   "cutout": {
     "source": "awesome-isla-concept.PNG",
     "output": "tools/concept/awesome_isla_cutout.png"

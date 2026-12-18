@@ -1,0 +1,76 @@
+[project]
+name = "dont-starve-characters"
+version = "0.1.0"
+description = "Don't Starve Together character mods, and the tools that build them."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "Pillow>=10",
+    "numpy>=1.24",
+]
+
+[dependency-groups]
+dev = [
+    "lizard>=1.17",
+    "lupa>=2.0",
+    "mypy>=1.13",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+# tools/ is a folder of scripts, not an installable package.
+package = false
+
+# --------------------------------------------------------------------------- formatting and linting
+# Run all checks with:  python -m uv run tools/dst.py check
+
+[tool.ruff]
+target-version = "py310"
+line-length = 110
+src = ["tools", "awesome_isla/tools"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    # Formatting is ruff format's job; these rules fight it.
+    "COM812", "ISC001",
+    # Docstrings: one style (summary on the first line), and not required on every function.
+    # Small helpers are named for what they do; a docstring that repeats the name adds nothing.
+    "D100", "D101", "D102", "D103", "D104", "D105", "D107", "D203", "D213",
+    # The tools are command-line programs: printing is their output.
+    "T201",
+    # tools/ and tests/ are folders of scripts, not packages.
+    "INP001",
+    # No per-file copyright headers: the licence is in LICENSE.
+    "CPY001",
+    # Error messages are written where the error is raised, so they read in place.
+    "EM101", "EM102", "TRY003",
+    # The tests use unittest (no extra dependency), so its assertions are the right ones.
+    "PT009", "PT027",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests put tools/ on the import path before importing from it, and use the art's magic numbers.
+"tests/*" = ["E402", "PLR2004", "S101"]
+# A character's art generator is tuned to one painting: its numbers are pixel positions,
+# colour thresholds and template frame numbers, each explained by the comment beside it.
+"awesome_isla/tools/*" = ["PLR2004"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+# --------------------------------------------------------------------------- type checking
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+# A character's own art generator (<character>/tools) imports the shared tools/ modules.
+mypy_path = ["tools", "awesome_isla/tools"]
+files = ["tools", "tests", "awesome_isla/tools"]
+explicit_package_bases = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+# lizard ships without type information.
+module = ["lizard", "lizard.*"]
+ignore_missing_imports = true

@@ -44,3 +44,9 @@ luac.out
 
 # Python caches from the art tools
 __pycache__/
+
+# The uv environment (python -m uv sync)
+.venv/
+
+# A character being made by `dst new` (removed when it finishes)
+.dst-new-*/

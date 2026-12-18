@@ -67,7 +67,7 @@ TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT.AWESOME_ISLA = {
 STRINGS.CHARACTER_TITLES.awesome_isla = "The Awesome One"
 STRINGS.CHARACTER_NAMES.awesome_isla = "Awesome Isla"
 STRINGS.CHARACTER_DESCRIPTIONS.awesome_isla =
-"*Never, ever gets hungry\n*Monsters can't hurt her. At all.\n*Glows in the dark, like a little torch\n*Stays calm, even when it's spooky"
+"*Never, ever gets hungry\n*Monsters can't hurt her. At all.\n*Glows in the dark, like a little torch\n*Stays calm, even when it's spooky\n*Raises a pet Tallbird that guards her"
 STRINGS.CHARACTER_QUOTES.awesome_isla = "\"This is literally the best day ever!\""
 STRINGS.CHARACTER_SURVIVABILITY.awesome_isla = "Totally Awesome"
 
@@ -82,13 +82,28 @@ STRINGS.CHARACTER_BIOS.awesome_isla = {
 -- Speech: her versions of all the game's everyday lines, with her hand-written lines on top.
 -- A hand-written list (like her battle cries) replaces the whole list; anything else is
 -- merged key by key, so a hand-written line always wins.
-local function MergeSpeech(base, custom)
-    for k, v in pairs(custom) do
-        if type(v) == "table" and type(base[k]) == "table" and v[1] == nil then
-            MergeSpeech(base[k], v)
-        else
-            base[k] = v
-        end
+local function IsTable(value)
+    return type(value) == "table"
+end
+
+-- A keyed table (not a list) on both sides is merged key by key; anything else is replaced.
+local function ShouldMerge(base_value, value)
+    return IsTable(value) and IsTable(base_value) and value[1] == nil
+end
+
+local MergeSpeech
+
+local function MergeEntry(base, key, value)
+    if ShouldMerge(base[key], value) then
+        MergeSpeech(base[key], value)
+    else
+        base[key] = value
+    end
+end
+
+MergeSpeech = function(base, custom)
+    for key, value in pairs(custom) do
+        MergeEntry(base, key, value)
     end
     return base
 end
@@ -112,3 +127,93 @@ local skin_modes = {
 }
 
 AddModCharacter("awesome_isla", "FEMALE", skin_modes)
+
+-- [dst add-on: pet tallbird] Added by `dst add`. Don't edit this block: `dst remove pet awesome_isla tallbird` takes it out.
+-- Isla's pet Tallbird. It eats only rot, guards Isla, and turns back into
+-- its egg if it dies. Its definition: scripts/awesome_isla_tallbird_def.lua.
+-- To change what Isla says about it, set these keys in scripts/speech_awesome_isla.lua;
+-- the lines below only fill in keys the speech file leaves out.
+do
+    local STRINGS, TUNING, require = GLOBAL.STRINGS, GLOBAL.TUNING, GLOBAL.require
+    local TALLBIRD = require("awesome_isla_tallbird_def")
+    local EGG = TALLBIRD.egg.name
+
+    PrefabFiles[#PrefabFiles + 1] = "awesome_isla_tallbird"
+
+    -- The egg, and a little rot to feed the baby until food starts spoiling. A player
+    -- who already has a pet or egg doesn't keep the new egg (see starter.lua).
+    local starting_items = TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT
+    local start = starting_items.AWESOME_ISLA or {}
+    starting_items.AWESOME_ISLA = start
+    for _, item in ipairs({ EGG, "spoiled_food", "spoiled_food", "spoiled_food", "spoiled_food" }) do
+        start[#start + 1] = item
+    end
+    -- The egg's picture in the lobby: the game's own Tallbird Egg.
+    TUNING.STARTING_ITEM_IMAGE_OVERRIDE[EGG] = {
+        atlas = GLOBAL.GetInventoryItemAtlas("tallbirdegg.tex", true) or "images/inventoryimages3.xml",
+        image = "tallbirdegg.tex",
+    }
+
+    -- Old saves get the egg once; the owner gets the tag the pet looks for.
+    AddPrefabPostInit("awesome_isla", require("awesome_isla_petkit/starter").OwnerPostInit(TALLBIRD))
+
+    -- Names, and what everyone says about it.
+    STRINGS.NAMES.AWESOME_ISLA_TALLBIRDEGG = "Isla's Tallbird Egg"
+    STRINGS.NAMES.AWESOME_ISLA_SMALLBIRD = "Isla's Baby Tallbird"
+    STRINGS.NAMES.AWESOME_ISLA_TEENBIRD = "Isla's Teen Tallbird"
+    STRINGS.NAMES.AWESOME_ISLA_TALLBIRD = "Isla's Tallbird"
+
+    local function Default(lines, key, value)
+        if lines[key] == nil then
+            lines[key] = value
+        end
+    end
+
+    local generic = STRINGS.CHARACTERS.GENERIC.DESCRIBE
+    Default(generic, "AWESOME_ISLA_TALLBIRDEGG", {
+        GENERIC = "It's Isla's. It only hatches for Isla.",
+        HATCHING = "Something's moving in there.",
+    })
+    Default(generic, "AWESOME_ISLA_SMALLBIRD", {
+        GENERIC = "It thinks Isla is its parent.",
+        HUNGRY = "It's peeping for rot.",
+        STARVING = "That bird needs rot, and fast.",
+    })
+    Default(generic, "AWESOME_ISLA_TEENBIRD", {
+        GENERIC = "It still follows Isla everywhere.",
+        HUNGRY = "It's peeping for rot.",
+        STARVING = "That bird needs rot, and fast.",
+    })
+    Default(generic, "AWESOME_ISLA_TALLBIRD", {
+        GENERIC = "A full-grown Tallbird, and Isla's bodyguard.",
+        HUNGRY = "It's peeping for rot.",
+        STARVING = "That bird needs rot, and fast.",
+    })
+
+    local speech = STRINGS.CHARACTERS.AWESOME_ISLA
+    Default(speech, "ANNOUNCE_PET_HATCH", { "It hatched! Hello, little one!" })
+    Default(speech, "ANNOUNCE_PET_EGG", { "Back in your egg. I'll keep you warm." })
+    Default(speech, "ANNOUNCE_PET_FULL", { "Full already? I'll save it for later." })
+    Default(speech, "DESCRIBE", {})
+    local mine = speech.DESCRIBE
+    Default(mine, "AWESOME_ISLA_TALLBIRDEGG", {
+        GENERIC = "My pet's egg. If I stay next to it, it'll hatch.",
+        HATCHING = "It's wiggling! Almost there!",
+    })
+    Default(mine, "AWESOME_ISLA_SMALLBIRD", {
+        GENERIC = "My baby Tallbird. It follows me everywhere.",
+        HUNGRY = "It's hungry. It only eats rot.",
+        STARVING = "It's starving! I need to find rot, quick.",
+    })
+    Default(mine, "AWESOME_ISLA_TEENBIRD", {
+        GENERIC = "My Tallbird is growing up fast.",
+        HUNGRY = "It's hungry. Time to find some rot.",
+        STARVING = "It's starving! I need to find rot, quick.",
+    })
+    Default(mine, "AWESOME_ISLA_TALLBIRD", {
+        GENERIC = "My Tallbird, all grown up. It still looks out for me.",
+        HUNGRY = "It's hungry. Time to find some rot.",
+        STARVING = "It's starving! I need to find rot, quick.",
+    })
+end
+-- [end add-on: pet tallbird]

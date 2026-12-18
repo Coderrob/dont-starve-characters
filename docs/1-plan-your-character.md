@@ -88,4 +88,4 @@ or write a generator for your character.
 - [ ] You chose your powers.
 - [ ] Your painting shows the whole body, facing you, on one flat color, with a clear face.
 
-Next: [2. Copy a character to start from](2-copy-a-character.md)
+Next: [2. Start your character](2-start-your-character.md)

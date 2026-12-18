@@ -1,0 +1,12 @@
+{
+  "description": "Hits harder or softer: multiplier 1 is normal, 1.25 is a quarter harder.",
+  "settings": {
+    "multiplier": {
+      "type": "number",
+      "default": "1.25",
+      "help": "damage dealt, compared to normal",
+      "minimum": 0,
+      "maximum": 10
+    }
+  }
+}

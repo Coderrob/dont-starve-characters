@@ -5,12 +5,12 @@ them too.
 
 ## Step 1: Update your character's README
 
-Your folder has a `README.md` copied from Isla. Players read it to learn how to install
-your character. Open it and:
+`dst new` made a short `README.md` in your folder, with your character's name already in
+it. Players read it to learn how to install your character. Open it and:
 
-1. Change Isla's name and description to your character's.
-2. Change the powers list.
-3. Read every step and change anything that still talks about Isla.
+1. Add a sentence or two about who your character is.
+2. Add a list of their powers, and their pet if they have one.
+3. Read every step and check it's still right.
 
 ## Step 2: Add your character to the main README
 
@@ -38,12 +38,21 @@ git status
 
 ## Step 4: Send it in
 
+Before you send it, count the version up so players can tell it's new, and check
+everything one last time:
+
+```sh
+python -m uv run tools/dst.py set brave_bea --bump minor
+python -m uv run tools/dst.py doctor
+```
+
 You share changes by making a **pull request**. A pull request asks the repository's owner
 to add your changes. They can look at them and ask questions first.
 
 ```sh
 git checkout -b add-brave-bea
 git add brave_bea README.md
+python -m uv run tools/dst.py check
 git commit -m "Add Brave Bea"
 git push -u origin add-brave-bea
 ```

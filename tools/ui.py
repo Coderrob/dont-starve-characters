@@ -1,7 +1,10 @@
 """Generate DST portraits, icons and nameplates, or compile hand-drawn UI PNGs."""
+
 import random
 import warnings
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Literal, TypedDict
 from xml.etree import ElementTree as ET
 
 import numpy as np
@@ -11,9 +14,27 @@ from ktex import write_tex
 
 GOLD_PAPER = (226, 190, 120)
 GREY_PAPER = (110, 110, 110)
+BOX_EDGES = 4  # left, top, right, bottom
+MAX_NAME_LINES = 2
 
 
-def _paths(root, character):
+class UiOptions(TypedDict, total=False):
+    """The "ui" settings of character.json. Paths are relative to the mod root unless absolute."""
+
+    figure: str | Path
+    ghost: str | Path
+    head_box: list[int] | str  # a crop box, or "auto" to find the head in the figure
+    ghost_box: list[int]
+    portrait_frame: str | Path
+    modicon_frame: str | Path
+    font: str
+    name_lines: list[str]
+    grey_paper: Sequence[int]
+    gold_paper: Sequence[int]
+    reuse_nameplates_if_font_missing: bool
+
+
+def _paths(root: Path, character: str) -> dict[str, Path]:
     images = root / "images"
     return {
         "portrait": root / "bigportraits" / f"{character}.png",
@@ -31,56 +52,95 @@ def _paths(root, character):
     }
 
 
-def assets(root, character):
+def assets(root: Path | str, character: str) -> dict[Path, str]:
     """Map source PNG paths to the element names DST requests in their XML."""
     # The wardrobe and nameplates use different element and texture names.
-    aliases = {"oval": f"{character}_none_oval.tex",
-               "name": f"{character}.tex", "gold": f"{character}.tex"}
-    return {path: aliases.get(role, path.with_suffix(".tex").name)
-            for role, path in _paths(Path(root), character).items()}
+    aliases = {"oval": f"{character}_none_oval.tex", "name": f"{character}.tex", "gold": f"{character}.tex"}
+    return {
+        path: aliases.get(role, path.with_suffix(".tex").name)
+        for role, path in _paths(Path(root), character).items()
+    }
 
 
-def _load(path):
+def _load(path: Path) -> Image.Image:
     with Image.open(path) as source:
-        image = source.convert("RGBA")
+        image: Image.Image = source.convert("RGBA")
     if image.getbbox() is None:
         raise ValueError(f"No visible artwork in {path}")
     return image
 
 
-def _crop(image, box, key):
+HEAD_SHARE = 0.3  # "auto" head box: the top part of the visible figure
+HEAD_MARGIN = 0.04
+
+
+def auto_head_box(image: Image.Image) -> list[int]:
+    """Return a crop box around the head: the top part of the figure's visible pixels."""
+    visible = image.getbbox(alpha_only=True)
+    if visible is None:
+        raise ValueError("the figure is empty, so there's no head to find")
+    if visible == (0, 0, image.width, image.height):
+        raise ValueError(
+            'head_box "auto" needs a figure with a see-through background: use `dst art --cutout`, '
+            "or give the box as four numbers"
+        )
+    top, bottom = visible[1], visible[1] + max(1, round((visible[3] - visible[1]) * HEAD_SHARE))
+    band = image.crop((0, top, image.width, bottom)).getbbox() or visible
+    margin = round(max(band[2] - band[0], bottom - top) * HEAD_MARGIN)
+    return [
+        max(0, band[0] - margin),
+        max(0, top - margin),
+        min(image.width, band[2] + margin),
+        min(image.height, bottom + margin),
+    ]
+
+
+def _crop(image: Image.Image, box: object, key: str) -> Image.Image:
     if box is None:
         return image
-    if not (isinstance(box, (list, tuple)) and len(box) == 4
-            and all(isinstance(v, int) for v in box)
-            and 0 <= box[0] < box[2] <= image.width
-            and 0 <= box[1] < box[3] <= image.height):
+    if box == "auto":
+        box = auto_head_box(image)
+    if not (
+        isinstance(box, (list, tuple))
+        and len(box) == BOX_EDGES
+        and all(isinstance(v, int) for v in box)
+        and 0 <= box[0] < box[2] <= image.width
+        and 0 <= box[1] < box[3] <= image.height
+    ):
         raise ValueError(f"Invalid {key} {box} for source size {image.size}")
-    crop = image.crop(box)
+    left, top, right, bottom = box
+    crop = image.crop((left, top, right, bottom))
     if crop.getbbox() is None:
         raise ValueError(f"No visible artwork inside {key} {box}")
     return crop
 
 
-def fit(img, size, scale=1.0, anchor=(0.5, 0.5)):
+def fit(
+    img: Image.Image,
+    size: tuple[int, int],
+    scale: float = 1.0,
+    anchor: tuple[float, float] = (0.5, 0.5),
+) -> Image.Image:
     bb = img.getbbox()
     img = img.crop(bb)
     s = min(size[0] / img.width, size[1] / img.height) * scale
-    img = img.resize((max(1, int(img.width * s)), max(1, int(img.height * s))), Image.LANCZOS)
+    img = img.resize((max(1, int(img.width * s)), max(1, int(img.height * s))), Image.Resampling.LANCZOS)
     out = Image.new("RGBA", size)
-    out.alpha_composite(img, (int((size[0] - img.width) * anchor[0]), int((size[1] - img.height) * anchor[1])))
+    out.alpha_composite(
+        img, (int((size[0] - img.width) * anchor[0]), int((size[1] - img.height) * anchor[1]))
+    )
     return out
 
 
-def outline(img, color, px):
+def outline(img: Image.Image, color: tuple[int, int, int], px: int) -> Image.Image:
     a = img.getchannel("A").filter(ImageFilter.MaxFilter(px * 2 + 1))
-    base = Image.new("RGBA", img.size, color + (0,))
+    base = Image.new("RGBA", img.size, (*color, 0))
     base.putalpha(a)
     base.alpha_composite(img)
     return base
 
 
-def silhouette(img):
+def silhouette(img: Image.Image) -> Image.Image:
     out = Image.new("RGBA", img.size, (0, 0, 0, 0))
     out.putalpha(img.getchannel("A"))
     return Image.composite(Image.new("RGBA", img.size, (0, 0, 0, 255)), out, img.getchannel("A"))
@@ -89,58 +149,66 @@ def silhouette(img):
 # --------------------------------------------------------------------------- #
 # name plates: cut-paper letters with a drop shadow, DST style
 # --------------------------------------------------------------------------- #
-def paper(size, base, seed):
+def paper(size: tuple[int, int], base: Sequence[int], seed: int) -> Image.Image:
     r = np.random.default_rng(seed)
     noise = r.normal(0, 1, (size[1] // 4 + 1, size[0] // 4 + 1))
-    n = Image.fromarray(((noise - noise.min()) / np.ptp(noise) * 255).astype(np.uint8)).resize(size, Image.BICUBIC)
-    n = np.asarray(n.filter(ImageFilter.GaussianBlur(2))).astype(np.float32) / 255 - 0.5
+    smooth = Image.fromarray(((noise - np.min(noise)) / np.ptp(noise) * 255).astype(np.uint8)).resize(
+        size, Image.Resampling.BICUBIC
+    )
+    n = np.asarray(smooth.filter(ImageFilter.GaussianBlur(2))).astype(np.float32) / 255 - 0.5
     fine = r.normal(0, 6, (size[1], size[0]))
-    arr = np.clip(np.array(base, np.float32)[None, None, :] * (1 + 0.22 * n[:, :, None]) + fine[:, :, None], 0, 255)
+    arr = np.clip(
+        np.array(base, np.float32)[None, None, :] * (1 + 0.22 * n[:, :, None]) + fine[:, :, None], 0, 255
+    )
     img = Image.fromarray(arr.astype(np.uint8), "RGB").convert("RGBA")
     d = ImageDraw.Draw(img)
-    rr = random.Random(seed)
+    rr = random.Random(seed)  # noqa: S311 - seeded jitter for reproducible art, not security
     for _ in range(40):  # little specks like the game's letters
         x, y = rr.randrange(size[0]), rr.randrange(size[1])
         d.ellipse((x, y, x + rr.randint(1, 3), y + rr.randint(1, 3)), fill=(60, 40, 30, 200))
     return img
 
 
-def name_plate(text_lines, base, seed, font_path):
-    W, H = 876, 434
-    mask = Image.new("L", (W, H))
-    rr = random.Random(3)
-    if not isinstance(text_lines, list) or len(text_lines) not in (1, 2) or not all(
-            isinstance(line, str) and line.strip() for line in text_lines):
+def name_plate(text_lines: object, base: Sequence[int], seed: int, font_path: str) -> Image.Image:
+    plate_w, plate_h = 876, 434
+    mask = Image.new("L", (plate_w, plate_h))
+    rr = random.Random(3)  # noqa: S311 - seeded jitter for reproducible art, not security
+    if (
+        not isinstance(text_lines, list)
+        or len(text_lines) not in (1, 2)
+        or not all(isinstance(line, str) and line.strip() for line in text_lines)
+    ):
         raise ValueError("name_lines must contain one or two nonempty strings")
-    sizes = [150, 190] if len(text_lines) == 2 else [190]
-    top = 18 if len(text_lines) == 2 else (H - sizes[0]) // 2
-    for line, height in zip(text_lines, sizes):
+    sizes = [150, 190] if len(text_lines) == MAX_NAME_LINES else [190]
+    top = 18 if len(text_lines) == MAX_NAME_LINES else (plate_h - sizes[0]) // 2
+    for line, height in zip(text_lines, sizes, strict=True):
         # Keep the font size and spacing for short names. Shrink long names
         # before rotation to leave room for the ink and shadow at the edges.
         fs = height
         while True:
             font = ImageFont.truetype(font_path, fs)
-            widths = [font.getbbox(ch)[2] for ch in line]
+            # FreeType measures in whole pixels; the stubs allow any font's floats.
+            widths = [int(font.getbbox(ch)[2]) for ch in line]
             total = sum(widths) + 6 * (len(line) - 1)
-            if total <= W - 48:
+            if total <= plate_w - 48:
                 break
-            fs = int(fs * (W - 48) / total)
+            fs = int(fs * (plate_w - 48) / total)
             if fs < 1:
                 raise ValueError(f"Nameplate line too long: {line}")
         y = top + (height - fs) // 2
-        x = (W - total) // 2
-        for ch, w in zip(line, widths):
+        x = (plate_w - total) // 2
+        for ch, w in zip(line, widths, strict=True):
             g = Image.new("L", (w + 60, fs + 80))
             ImageDraw.Draw(g).text((30, 10), ch, font=font, fill=255)
-            g = g.rotate(rr.uniform(-7, 7), resample=Image.BICUBIC)
+            g = g.rotate(rr.uniform(-7, 7), resample=Image.Resampling.BICUBIC)
             mask.paste(Image.new("L", g.size, 255), (x - 30, y + rr.randint(-8, 8)), g)
             x += w + 6
         top += height + 20
-    letters = paper((W, H), base, seed)
+    letters = paper((plate_w, plate_h), base, seed)
     letters.putalpha(mask)
-    shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    shadow = Image.new("RGBA", (plate_w, plate_h), (0, 0, 0, 0))
     shadow.putalpha(mask.filter(ImageFilter.GaussianBlur(6)).point(lambda v: int(v * 0.55)))
-    out = Image.new("RGBA", (W, H))
+    out = Image.new("RGBA", (plate_w, plate_h))
     out.alpha_composite(shadow, (10, 12))
     out.alpha_composite(letters)
     return out
@@ -149,26 +217,31 @@ def name_plate(text_lines, base, seed, font_path):
 # --------------------------------------------------------------------------- #
 # compile to .tex + .xml
 # --------------------------------------------------------------------------- #
-def compile_png(png_path, element_name=None):
+def compile_png(png_path: Path | str, element_name: str | None = None) -> None:
     """Write a padded, mipmapped KTEX texture and its single-element atlas."""
     path = Path(png_path)
     img = _load(path)
     w, h = img.size
-    W, H = 1 << (w - 1).bit_length(), 1 << (h - 1).bit_length()
-    padded = Image.new("RGBA", (W, H))
+    tex_w, tex_h = 1 << (w - 1).bit_length(), 1 << (h - 1).bit_length()
+    padded = Image.new("RGBA", (tex_w, tex_h))
     padded.paste(img, (0, 0))
     tex = path.with_suffix(".tex")
     write_tex(padded, tex)
     atlas = ET.Element("Atlas")
     ET.SubElement(atlas, "Texture", filename=tex.name)
-    ET.SubElement(ET.SubElement(atlas, "Elements"), "Element",
-                  name=element_name or tex.name,
-                  u1=str(0.5 / W), u2=str((w - 0.5) / W),
-                  v1=str(1 - (h - 0.5) / H), v2=str(1 - 0.5 / H))
+    ET.SubElement(
+        ET.SubElement(atlas, "Elements"),
+        "Element",
+        name=element_name or tex.name,
+        u1=str(0.5 / tex_w),
+        u2=str((w - 0.5) / tex_w),
+        v1=str(1 - (h - 0.5) / tex_h),
+        v2=str(1 - 0.5 / tex_h),
+    )
     ET.ElementTree(atlas).write(path.with_suffix(".xml"), encoding="utf-8")
 
 
-def compile_all(root, character):
+def compile_all(root: Path, character: str) -> None:
     """Compile the twelve UI images without regenerating their source PNGs."""
     jobs = assets(root, character)
     for path in jobs:
@@ -178,18 +251,20 @@ def compile_all(root, character):
         compile_png(path, element)
 
 
-def _nameplates(root, character, config, paths):
+def _nameplates(
+    root: Path, character: str, config: UiOptions, paths: dict[str, Path]
+) -> dict[str, Image.Image]:
     font = config.get("font")
     if font:
         # Pillow searches system fonts by filename when no local file exists.
         local = root / font
-        font = str(local) if local.is_file() or Path(font).parent != Path(".") else font
+        font = str(local) if local.is_file() or Path(font).parent != Path() else font
         try:
             ImageFont.truetype(font, 16)
         except OSError:
             if not config.get("reuse_nameplates_if_font_missing", False):
                 raise
-            warnings.warn(f"Font {font} unavailable, reusing existing nameplate PNGs")
+            warnings.warn(f"Font {font} unavailable, reusing existing nameplate PNGs", stacklevel=2)
         else:
             lines = config.get("name_lines", [character.replace("_", " ").upper()])
             return {
@@ -202,7 +277,7 @@ def _nameplates(root, character, config, paths):
     return {}
 
 
-def generate(root, character, config):
+def generate(root: Path | str, character: str, config: UiOptions) -> None:
     """Generate and compile the standard character UI from artwork and settings.
 
     Artwork paths are relative to the mod root unless absolute. Crop boxes
@@ -215,11 +290,12 @@ def generate(root, character, config):
     head = _crop(figure, config.get("head_box"), "head_box")
     ghost = _crop(_load(root / config["ghost"]), config.get("ghost_box"), "ghost_box")
 
-    def frame(key, size):
+    def frame(key: Literal["portrait_frame", "modicon_frame"], size: tuple[int, int]) -> Image.Image:
         if not config.get(key):
             return Image.new("RGBA", size)
         with Image.open(root / config[key]) as source:
-            return source.convert("RGBA").resize(size, Image.LANCZOS)
+            resized: Image.Image = source.convert("RGBA").resize(size, Image.Resampling.LANCZOS)
+            return resized
 
     portrait = frame("portrait_frame", (491, 654))
     portrait.alpha_composite(fit(figure, (300, 500)), (96, 118))

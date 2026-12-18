@@ -1,0 +1,12 @@
+{
+  "description": "Takes less damage, like wearing light armor: share 0.2 blocks a fifth of every hit.",
+  "settings": {
+    "share": {
+      "type": "number",
+      "default": "0.2",
+      "help": "the share of each hit blocked, from 0 to 0.9",
+      "minimum": 0,
+      "maximum": 0.9
+    }
+  }
+}

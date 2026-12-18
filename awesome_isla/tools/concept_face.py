@@ -11,18 +11,29 @@ The features are the holes in the face's skin: flood the skin, and whatever it s
 (eyes, nose, mouth, blush hatching) is a feature. Blush is pink skin, not a hole, so each
 blush is the pink area around its hatching.
 """
+
+from typing import Any
+
 import numpy as np
+from numpy.typing import NDArray
 from PIL import Image
 
 import concept_head as ch
 
+# One connected component: the (ys, xs) index arrays of its pixels.
+Component = tuple[NDArray[np.intp], NDArray[np.intp]]
+# Left x, top y, right x, bottom y (exclusive).
+Box = tuple[int, int, int, int]
+# A feature piece and the (x, y) of its top-left corner in the cutout.
+Feature = tuple[Image.Image, tuple[int, int]]
 
-def _label(mask):
-    """Connected components of a boolean mask: list of (ys, xs) index arrays, biggest first."""
+
+def components(mask: NDArray[np.bool_]) -> list[Component]:
+    """Find the connected components of a boolean mask: (ys, xs) index arrays, biggest first."""
     seen = np.zeros_like(mask, bool)
     h, w = mask.shape
-    comps = []
-    for y0, x0 in zip(*np.nonzero(mask)):
+    comps: list[Component] = []
+    for y0, x0 in zip(*np.nonzero(mask), strict=True):
         if seen[y0, x0]:
             continue
         stack, ys, xs = [(y0, x0)], [], []
@@ -39,14 +50,17 @@ def _label(mask):
     return sorted(comps, key=lambda c: -len(c[0]))
 
 
-def _bbox(comp):
+def _bbox(comp: Component) -> Box:
     ys, xs = comp
-    return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+    return int(np.min(xs)), int(np.min(ys)), int(np.max(xs)) + 1, int(np.max(ys)) + 1
 
 
-def _cut(rgb, alpha_map, box, pad):
-    """RGBA piece of the painting inside box (+pad), with the skin colour taken back out
-    of its semi-transparent pixels so it composites cleanly over any skin."""
+def _cut(rgb: NDArray[np.float32], alpha_map: NDArray[np.floating[Any]], box: Box, pad: int) -> Feature:
+    """Cut the RGBA piece of the painting inside box (+pad).
+
+    The skin colour is taken back out of its semi-transparent pixels, so the piece
+    composites cleanly over any skin.
+    """
     x0, y0, x1, y1 = box
     x0, y0, x1, y1 = max(0, x0 - pad), max(0, y0 - pad), x1 + pad, y1 + pad
     c = rgb[y0:y1, x0:x1].astype(np.float32)
@@ -56,18 +70,21 @@ def _cut(rgb, alpha_map, box, pad):
     return Image.fromarray(out, "RGBA"), (x0, y0)
 
 
-def features():
-    """{name: (piece image, (x, y) of its top-left corner in the cutout)} for
-    eye_left, eye_right, nose, mouth, blush_left and blush_right."""
+def features() -> dict[str, Feature]:
+    """Cut Isla's facial features out of the painting.
+
+    Returns {name: (piece image, (x, y) of its top-left corner in the cutout)} for
+    eye_left, eye_right, nose, mouth, blush_left and blush_right.
+    """
     a = np.asarray(Image.open(ch.CUTOUT).convert("RGBA")).astype(np.float32)
-    rgb, solid = a[..., :3], a[..., 3] > 200
+    rgb, solid = a[..., :3], a[..., 3] > ch.SOLID_ALPHA
     h, w = solid.shape
-    near_skin = (np.abs(rgb - ch.SKIN).max(2) < 34) & solid
-    face = ch._flood(ch._mask(near_skin), (w // 2, int(h * 0.45)))
-    outside = ch._flood(ch._mask(~face), (0, 0))
+    near_skin = (np.abs(rgb - ch.SKIN).max(2) < ch.NEAR_SKIN) & solid
+    face = ch.flood(ch.mask_image(near_skin), (w // 2, int(h * 0.45)))
+    outside = ch.flood(ch.mask_image(~face), (0, 0))
     holes = (face | ~outside) & ~face
 
-    comps = _label(holes)
+    comps = components(holes)
     eyes = sorted(comps[:2], key=lambda c: c[1].mean())
     eye_bottom = max(_bbox(e)[3] for e in eyes)
     mid_x = (eyes[0][1].mean() + eyes[1][1].mean()) / 2
@@ -81,39 +98,45 @@ def features():
     dist = np.abs(rgb - ch.SKIN).max(2)
     ink_alpha = np.clip((dist - 14) / 50, 0, 1) * solid
 
-    out = {}
+    out: dict[str, Feature] = {}
     eyes_area = np.zeros((h, w), bool)
-    for name, eye in zip(("eye_left", "eye_right"), eyes):
+    for name, eye in zip(("eye_left", "eye_right"), eyes, strict=True):
         box = _bbox(eye)
         m = np.zeros((h, w), bool)
         m[eye] = True
-        filled = ~ch._flood(ch._mask(~m), (0, 0)) | m  # ring, lashes and the white inside
+        filled = ~ch.flood(ch.mask_image(~m), (0, 0)) | m  # ring, lashes and the white inside
         eyes_area |= filled
-        alpha = np.where(ch._grow(filled, 1), np.maximum(ink_alpha, filled * 1.0), 0)
+        alpha = np.where(ch.grow(filled, 1), np.maximum(ink_alpha, filled * 1.0), 0)
         out[name] = _cut(rgb, alpha, box, 4)
     for name, comp in (("nose", nose), ("mouth", mouth)):
-        m = ch._grow(_comp_mask(comp, h, w), 3)
+        m = ch.grow(_comp_mask(comp, h, w), 3)
         out[name] = _cut(rgb, ink_alpha * m, _bbox(comp), 4)
 
     # blush: the pink around each cheek's hatching, softly (kept clear of the jaw outline)
-    edge = ch._grow(outside, 8) | ch._grow(eyes_area, 4)
+    edge = ch.grow(outside, 8) | ch.grow(eyes_area, 4)
     pink = np.clip((ch.SKIN[1] - rgb[..., 1] - (ch.SKIN[2] - rgb[..., 2]) * 0.4 - 4) / 16, 0, 0.9) * solid
-    for name, side in (("blush_left", [c for c in hatches if c[1].mean() < mid_x]),
-                       ("blush_right", [c for c in hatches if c[1].mean() >= mid_x])):
+    for name, side in (
+        ("blush_left", [c for c in hatches if c[1].mean() < mid_x]),
+        ("blush_right", [c for c in hatches if c[1].mean() >= mid_x]),
+    ):
         boxes = [_bbox(c) for c in side]
-        box = (min(b[0] for b in boxes) - 22, min(b[1] for b in boxes) - 14,
-               max(b[2] for b in boxes) + 22, max(b[3] for b in boxes) + 14)
+        box = (
+            min(b[0] for b in boxes) - 22,
+            min(b[1] for b in boxes) - 14,
+            max(b[2] for b in boxes) + 22,
+            max(b[3] for b in boxes) + 14,
+        )
         m = np.zeros((h, w), bool)
-        m[box[1]:box[3], box[0]:box[2]] = True
+        m[box[1] : box[3], box[0] : box[2]] = True
         hatch = np.zeros((h, w), bool)
         for c in side:
             hatch[c] = True
-        alpha = np.where(ch._grow(hatch, 2), np.maximum(ink_alpha, pink), pink) * m * ~edge
+        alpha = np.where(ch.grow(hatch, 2), np.maximum(ink_alpha, pink), pink) * m * ~edge
         out[name] = _cut(rgb, alpha, box, 0)
     return out
 
 
-def _comp_mask(comp, h, w):
+def _comp_mask(comp: Component, h: int, w: int) -> NDArray[np.bool_]:
     m = np.zeros((h, w), bool)
     m[comp] = True
     return m
@@ -121,7 +144,8 @@ def _comp_mask(comp, h, w):
 
 if __name__ == "__main__":
     import sys
+
     dst = sys.argv[1]
     for name, (img, (x, y)) in features().items():
         print(name, "at", (x, y), "size", img.size)
-        img.save("%s/%s.png" % (dst, name))
+        img.save(f"{dst}/{name}.png")

@@ -3,25 +3,31 @@
 Supports DXT5 (encode + decode) and uncompressed RGBA (decode).
 Requires: numpy, pillow.
 """
+
 import struct
+from pathlib import Path
 
 import numpy as np
+import numpy.typing as npt
 from PIL import Image
 
 PF_DXT1, PF_DXT3, PF_DXT5, PF_RGBA, PF_RGB = 0, 1, 2, 4, 5
+
+# Texels at or below this alpha don't count when choosing a block's colour endpoints.
+INVISIBLE_ALPHA = 8
 
 
 # --------------------------------------------------------------------------- #
 # DXT5 decode
 # --------------------------------------------------------------------------- #
-def _rgb565(c):
+def _rgb565(c: npt.NDArray[np.integer]) -> npt.NDArray[np.int32]:
     r = ((c >> 11) & 31) * 255 // 31
     g = ((c >> 5) & 63) * 255 // 63
     b = (c & 31) * 255 // 31
     return np.stack([r, g, b], -1).astype(np.int32)
 
 
-def _decode_dxt5(data, w, h):
+def _decode_dxt5(data: bytes, w: int, h: int) -> npt.NDArray[np.uint8]:
     bw, bh = max(1, (w + 3) // 4), max(1, (h + 3) // 4)
     blocks = np.frombuffer(data, dtype=np.uint8)[: bw * bh * 16].reshape(-1, 16)
     a0 = blocks[:, 0].astype(np.int32)
@@ -45,11 +51,15 @@ def _decode_dxt5(data, w, h):
     c1 = blocks[:, 10].astype(np.int32) | (blocks[:, 11].astype(np.int32) << 8)
     p0, p1 = _rgb565(c0), _rgb565(c1)
     pal = np.stack([p0, p1, (2 * p0 + p1) // 3, (p0 + 2 * p1) // 3], 1)
-    cbits = (blocks[:, 12].astype(np.uint32) | (blocks[:, 13].astype(np.uint32) << 8)
-             | (blocks[:, 14].astype(np.uint32) << 16) | (blocks[:, 15].astype(np.uint32) << 24))
+    cbits = (
+        blocks[:, 12].astype(np.uint32)
+        | (blocks[:, 13].astype(np.uint32) << 8)
+        | (blocks[:, 14].astype(np.uint32) << 16)
+        | (blocks[:, 15].astype(np.uint32) << 24)
+    )
     cidx = np.stack([((cbits >> (2 * i)) & 3).astype(np.int64) for i in range(16)], -1)
     rgb = np.take_along_axis(pal, cidx[:, :, None].repeat(3, 2), 1)
-    px = np.concatenate([rgb, alpha[:, :, None]], -1).astype(np.uint8)  # (n,16,4)
+    px: npt.NDArray[np.uint8] = np.concatenate([rgb, alpha[:, :, None]], -1).astype(np.uint8)  # (n,16,4)
     px = px.reshape(bh, bw, 4, 4, 4).transpose(0, 2, 1, 3, 4).reshape(bh * 4, bw * 4, 4)
     return px[:h, :w]
 
@@ -57,14 +67,14 @@ def _decode_dxt5(data, w, h):
 # --------------------------------------------------------------------------- #
 # DXT5 encode (bounding-box endpoints, vectorised)
 # --------------------------------------------------------------------------- #
-def _to565(rgb):
+def _to565(rgb: npt.NDArray[np.integer]) -> npt.NDArray[np.int32]:
     r = (rgb[..., 0].astype(np.int32) * 31 + 127) // 255
     g = (rgb[..., 1].astype(np.int32) * 63 + 127) // 255
     b = (rgb[..., 2].astype(np.int32) * 31 + 127) // 255
     return (r << 11) | (g << 5) | b
 
 
-def _encode_dxt5(img):
+def _encode_dxt5(img: npt.NDArray[np.uint8]) -> bytes:
     h, w = img.shape[:2]
     bh, bw = (h + 3) // 4, (w + 3) // 4
     pad = np.zeros((bh * 4, bw * 4, 4), np.uint8)
@@ -92,8 +102,8 @@ def _encode_dxt5(img):
 
     # colour: weight transparent texels out of the endpoint search
     rgb = blk[:, :, :3]
-    vis = (a > 8)[:, :, None]
-    big = np.where(vis, rgb, 10 ** 6).min(1)
+    vis = (a > INVISIBLE_ALPHA)[:, :, None]
+    big = np.where(vis, rgb, 10**6).min(1)
     small = np.where(vis, rgb, -1).max(1)
     none = ~vis.any(1)[:, 0]
     big[none] = 0
@@ -121,13 +131,12 @@ def _encode_dxt5(img):
 # --------------------------------------------------------------------------- #
 # File level
 # --------------------------------------------------------------------------- #
-def read_tex(path):
+def read_tex(path: Path | str) -> Image.Image:
     """Return the top mip as a PIL RGBA image (top row first)."""
-    with open(path, "rb") as f:
-        return decode_tex(f.read())
+    return decode_tex(Path(path).read_bytes())
 
 
-def decode_tex(data):
+def decode_tex(data: bytes) -> Image.Image:
     """Decode a KTEX payload directly from a game archive."""
     if data[:4] != b"KTEX":
         raise ValueError("Invalid KTEX signature")
@@ -137,31 +146,31 @@ def decode_tex(data):
     off = 8
     mips = []
     for _ in range(nmips):
-        w, h, pitch, size = struct.unpack_from("<HHHI", data, off)
+        w, h, _pitch, size = struct.unpack_from("<HHHI", data, off)
         mips.append((w, h, size))
         off += 10
     if not mips or off + sum(level[2] for level in mips) > len(data):
         raise ValueError("Missing or truncated KTEX mip data")
     w, h, size = mips[0]
-    raw = data[off: off + size]
+    raw = data[off : off + size]
     if pf == PF_DXT5:
         px = _decode_dxt5(raw, w, h)
     elif pf == PF_RGBA:
         px = np.frombuffer(raw, np.uint8).reshape(h, w, 4)
     else:
-        raise NotImplementedError("pixel format %d" % pf)
+        raise NotImplementedError(f"pixel format {pf}")
     # KTEX stores rows bottom-up
     return Image.fromarray(np.ascontiguousarray(px[::-1]), "RGBA")
 
 
-def write_tex(img, path, mips=True):
+def write_tex(img: Image.Image, path: Path | str, *, mips: bool = True) -> None:
     """Write a PIL image as a DXT5 KTEX with a full premultiplied mip chain."""
     img = img.convert("RGBA")
     levels = [img]
     if mips:
         while levels[-1].width > 1 or levels[-1].height > 1:
             p = levels[-1]
-            levels.append(p.resize((max(1, p.width // 2), max(1, p.height // 2)), Image.LANCZOS))
+            levels.append(p.resize((max(1, p.width // 2), max(1, p.height // 2)), Image.Resampling.LANCZOS))
     headers, blobs = b"", b""
     for lv in levels:
         arr = np.asarray(lv, dtype=np.uint8).astype(np.float32)
@@ -173,11 +182,10 @@ def write_tex(img, path, mips=True):
         headers += struct.pack("<HHHI", lv.width, lv.height, bw * 16, len(blob))
         blobs += blob
     bits = (0 | (PF_DXT5 << 4) | (1 << 9) | (len(levels) << 13) | (3 << 18) | (0xFFF << 20)) & 0xFFFFFFFF
-    with open(path, "wb") as f:
-        f.write(b"KTEX" + struct.pack("<I", bits) + headers + blobs)
+    Path(path).write_bytes(b"KTEX" + struct.pack("<I", bits) + headers + blobs)
 
 
-def unpremultiply(img):
+def unpremultiply(img: Image.Image) -> Image.Image:
     arr = np.asarray(img.convert("RGBA")).astype(np.float32)
     a = arr[:, :, 3:4]
     arr[:, :, :3] = np.where(a > 0, arr[:, :, :3] * 255.0 / np.maximum(a, 1), 0)
