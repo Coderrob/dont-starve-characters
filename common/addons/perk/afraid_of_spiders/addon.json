@@ -1,0 +1,21 @@
+{
+  "description": "Afraid of spiders: loses sanity fast while a spider (any kind, even a Spider Queen) or a spider den is near, and shrieks when one first comes close.",
+  "lua": ["lines"],
+  "settings": {
+    "points": {
+      "type": "number",
+      "default": "20",
+      "help": "sanity lost each minute while a spider or den is near, from 0 to 200",
+      "minimum": 0,
+      "maximum": 200
+    },
+    "radius": {
+      "type": "number",
+      "default": "8",
+      "help": "how near a spider or den must be to scare (4 is about one tile), from 1 to 30",
+      "minimum": 1,
+      "maximum": 30
+    }
+  },
+  "speech": ["ANNOUNCE_SPIDER_FEAR"]
+}

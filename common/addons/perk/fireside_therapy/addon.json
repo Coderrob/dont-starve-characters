@@ -1,0 +1,35 @@
+{
+  "description": "Fireside therapy: at night beside a burning fire, says therapist lines now and then, and every living player nearby (the character too) slowly gains sanity.",
+  "lua": ["lines"],
+  "settings": {
+    "points": {
+      "type": "number",
+      "default": "10",
+      "help": "sanity each nearby player gains each minute of therapy, from 0 to 100",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "radius": {
+      "type": "number",
+      "default": "8",
+      "help": "how near a player must be to the character to get therapy (4 is about one tile), from 1 to 30",
+      "minimum": 1,
+      "maximum": 30
+    },
+    "fire_distance": {
+      "type": "number",
+      "default": "6",
+      "help": "how near the character must be to a burning fire (4 is about one tile), from 1 to 20",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "talk": {
+      "type": "number",
+      "default": "8",
+      "help": "about how many seconds between therapist lines, from 1 to 120",
+      "minimum": 1,
+      "maximum": 120
+    }
+  },
+  "speech": ["ANNOUNCE_THERAPY_NOD"]
+}

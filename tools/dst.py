@@ -35,6 +35,7 @@ an unknown add-on, a hand-edited line). install passes on install.sh's own statu
 
 import argparse
 import contextlib
+import hashlib
 import importlib.util
 import io
 import os
@@ -42,7 +43,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from functools import partial
 from pathlib import Path
 
 import addons
@@ -201,6 +203,33 @@ def cmd_remove(args: argparse.Namespace) -> int:
 # --------------------------------------------------------------------------- new and rename
 
 
+def fingerprints(folder: Path, *, wanted: bool) -> dict[str, str]:
+    """Return a fingerprint of each file already in FOLDER, by path inside it (none if not WANTED)."""
+    found = files_in(folder) if wanted else []
+    return {path.relative_to(folder).as_posix(): file_hash(path) for path in found}
+
+
+def file_hash(path: Path) -> str:
+    """Return a fingerprint of PATH's bytes."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def override_note(root: Path, before: Mapping[str, str]) -> list[str]:
+    """Return lines saying which of the files already there --override replaced, and how many it kept."""
+    if not before:
+        return []
+    replaced = sorted(filter(partial(was_replaced, root, before), before))
+    shown = ", ".join(replaced) or "none"
+    return [
+        f"--override replaced {len(replaced)} of your files ({shown}) and kept {len(before) - len(replaced)}"
+    ]
+
+
+def was_replaced(root: Path, before: Mapping[str, str], name: str) -> bool:
+    """Return whether file NAME in ROOT now differs from the fingerprint it had BEFORE."""
+    return file_hash(root / name) != before[name]
+
+
 def author_for(args: argparse.Namespace) -> str:
     """Return the --author given, or git's user.name when none was given."""
     return git_author() if args.author is None else str(args.author)
@@ -293,9 +322,13 @@ def cmd_new(args: argparse.Namespace) -> int:
     gender = edit.check_gender(args.gender or "NEUTRAL")
     chosen = [kind_and_preset(text) for text in args.with_addon]  # check before making anything
     changes = new_changes(args, short_name)
-    choices = scaffold.Choices(gender=gender, author=author_for(args), voice=args.voice)
+    choices = scaffold.Choices(
+        gender=gender, author=author_for(args), voice=args.voice, override=args.override
+    )
+    before = fingerprints(character.REPO / args.character, wanted=args.override)
     root = scaffold.create(character.REPO, args.character, full_name, choices)
     print(f"Made {root.name} in {root}")
+    say(override_note(root, before))
     say(made_summary(root, args, gender))
     say_set(root, changes)
     add_each(root, chosen)
@@ -553,10 +586,18 @@ def all_addons() -> list[str]:
     return [describe_addon(kind, preset) for kind in addons.kinds() for preset in addons.presets(kind)]
 
 
+def listed_character(root: Path) -> str:
+    """Return a character's line in `dst list`, or what's wrong with it (one bad folder can't stop it)."""
+    try:
+        return describe_character(root)
+    except (ValueError, OSError) as error:
+        return f"{root.name} (can't read it: {error})"
+
+
 def cmd_list(_args: argparse.Namespace) -> int:
     """Print the characters, add-ons and shared Lua libraries, and return 0."""
     print("Characters:")
-    say(describe_character(root) for root in character.all_roots())
+    say(listed_character(root) for root in character.all_roots())
     print(f"Add-ons ({DST} add <kind> <character> [preset]):")
     say(all_addons())
     print(f"Shared Lua libraries: {', '.join(lua_libs.available())}")
@@ -844,6 +885,12 @@ def setup_new(new: argparse.ArgumentParser) -> None:
         help="add an add-on too, like --with pet or --with perk:damage (repeat for more)",
     )
     new.add_argument("--no-build", action="store_true", help="don't build the art yet")
+    new.add_argument(
+        "--override",
+        action="store_true",
+        help="write the character into a folder that already exists: files of the same name are "
+        "replaced, your other files are kept",
+    )
     add_dry_run(new)
     new.set_defaults(run=cmd_new)
 

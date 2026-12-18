@@ -1,0 +1,28 @@
+{
+  "description": "Plant therapy: tends (talks to) nearby farm crops, which makes them happy and grow each stage faster, and harvesting a ripe crop may bring a bonus one.",
+  "lua": ["lines"],
+  "settings": {
+    "radius": {
+      "type": "number",
+      "default": "6",
+      "help": "how near a farm crop must be to get therapy (4 is about one tile), from 1 to 20",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "speed": {
+      "type": "number",
+      "default": "1.5",
+      "help": "how much faster a crop grows the stage it gets therapy in (2 is twice as fast), from 1 to 10",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "bonus_chance": {
+      "type": "number",
+      "default": "0.5",
+      "help": "the chance each ripe crop the character harvests brings a second one, from 0 to 1",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "speech": ["ANNOUNCE_PLANT_THERAPY", "ANNOUNCE_BONUS_HARVEST"]
+}

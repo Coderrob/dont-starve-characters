@@ -267,8 +267,12 @@ def run_each(action: Action, roots: Iterable[Path]) -> int:
 
 
 def all_roots() -> list[Path]:
-    """Return every character folder in the repository (those with a character.json)."""
-    return sorted(path.parent for path in REPO.glob("*/character.json") if path.is_file())
+    """Return every character folder in the repository (those with a character.json).
+
+    Hidden folders (".something", like the tools' own .dst-new-... scratch folders) are left out.
+    """
+    found = (path.parent for path in REPO.glob("*/character.json") if path.is_file())
+    return sorted(folder for folder in found if not folder.name.startswith("."))
 
 
 def resolve(name: str) -> Path:

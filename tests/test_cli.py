@@ -124,6 +124,38 @@ class New(Scratch):
         self.assertEqual(edit.name_lines("Bea"), ["BEA"])
         self.assertEqual(edit.name_lines("Brave Little Bea"), ["BRAVE LITTLE", "BEA"])
 
+    def test_uses_a_folder_holding_only_its_concept(self) -> None:
+        """Check that `dst new` keeps a concept painting dropped in first, but refuses any other folder."""
+        concept = self.repo / "dr_wholly" / "dr_wholly-concept.png"
+        concept.parent.mkdir()
+        concept.write_bytes(b"painting")
+        root = self.new("dr_wholly", "Dr Wholly")
+        self.assertEqual(concept.read_bytes(), b"painting")
+        self.assertTrue((root / "character.json").is_file())
+        (self.repo / "taken").mkdir()
+        (self.repo / "taken" / "notes.txt").write_text("mine", encoding="utf-8")
+        self.assert_refused("taken/ already exists", "new", "taken", "--full-name", "Taken")
+        self.assertEqual(sorted(p.name for p in (self.repo / "taken").iterdir()), ["notes.txt"])
+
+    def test_override_writes_into_a_folder_and_keeps_other_files(self) -> None:
+        """Check that `--override` replaces files of the same name, keeps the rest, and says which."""
+        folder = self.repo / "taken"
+        (folder / "art").mkdir(parents=True)
+        (folder / "art" / "draft.png").write_bytes(b"draft")
+        (folder / "modmain.lua").write_text("-- old", encoding="utf-8")
+        self.assert_ok("new", "taken", "--full-name", "Taken", "--override", "--no-build", "--author", "t")
+        self.assertEqual((folder / "art" / "draft.png").read_bytes(), b"draft")
+        self.assertIn("AddModCharacter", read(folder / "modmain.lua"))
+        self.assertIn("--override replaced 1 of your files (modmain.lua) and kept 1", self.out)
+
+    def test_dry_run_names_the_folder_not_a_scratch_copy(self) -> None:
+        """Check that a refused dry run names the character's folder, not the temporary copy."""
+        self.new()
+        self.assert_refused(
+            "brave_bea/ already exists", "new", "brave_bea", "--full-name", "Bea", "--dry-run"
+        )
+        self.assertNotIn("dst-dry-run", self.err)
+
     def test_refuses_bad_or_taken_names(self) -> None:
         """Check that `dst new` refuses bad, reserved or taken names and makes nothing."""
         self.new()
@@ -811,6 +843,20 @@ class Commands(Scratch):
         write(prefab, read(prefab) + '\nlocal Pet = require "bea_petkit/pet"\n')
         self.assertIn("shared library lines", "\n".join(addons.library_problems(root, ["petkit"])))
         self.assertEqual(addons.library_problems(root, ["lines", "petkit"]), [])
+
+    def test_list_skips_hidden_folders_and_survives_a_broken_one(self) -> None:
+        """Check that `dst list` leaves out hidden folders and still lists the rest past a broken one."""
+        self.new()
+        self.new("bold_bo", "Bold Bo")
+        (self.repo / "bold_bo" / "modmain.lua").write_text("not a character", encoding="utf-8")
+        (self.repo / "bold_bo" / "modinfo.lua").unlink()
+        hidden = self.repo / ".scratch"
+        hidden.mkdir()
+        (hidden / "character.json").write_text("{}", encoding="utf-8")
+        self.assert_ok("list")
+        self.assertIn("bold_bo (can't read it:", self.out)
+        self.assertIn("brave_bea (v1.0.0", self.out)
+        self.assertNotIn(".scratch", self.out)
 
     def test_list(self) -> None:
         """Check that `dst list` shows version, add-ons and placeholders."""
