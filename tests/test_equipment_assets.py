@@ -17,7 +17,7 @@ class EquipmentAssets(unittest.TestCase):
 
     def test_inventory_bounds(self) -> None:
         """Keep the compiled artwork inside the slot with a transparent margin."""
-        for name in (*HELD, "watniss_arrow"):
+        for name in (*HELD, "watniss_arrow", "watniss_quiver", "wheeta_rock_disguise"):
             with self.subTest(item=name):
                 folder = ROOT / name.split("_")[0] / "images/inventoryimages"
                 icon = decode_tex((folder / f"{name}.tex").read_bytes())
@@ -40,3 +40,19 @@ class EquipmentAssets(unittest.TestCase):
                     self.assertTrue(alpha.getpixel(grip))
                     covered.update(range(frame["num"], frame["num"] + frame["dur"]))
                 self.assertTrue(set(range(9)) <= covered)
+
+    def test_worn_frames(self) -> None:
+        """Cover the front, side and rear layers of the quiver and the rock's hide_idle pose."""
+        for name, symbol, count in (
+            ("watniss_quiver", "swap_body", 13),
+            ("wheeta_rock_disguise", "swap_hat", 5),
+        ):
+            with self.subTest(item=name):
+                build, atlases = load_zip(ROOT / name.split("_")[0] / "anim" / f"{name}.zip")
+                frames = next(frames for _, sym, frames in build["symbols"] if sym == symbol)
+                indices: list[int] = []
+                for frame in frames:
+                    alpha = render_frame(build, atlases, frame).getchannel("A")
+                    self.assertIsNotNone(alpha.getbbox())
+                    indices.extend(range(frame["num"], frame["num"] + frame["dur"]))
+                self.assertEqual(indices, list(range(count)))
