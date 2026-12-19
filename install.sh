@@ -139,6 +139,7 @@ Options:
   --no-search        Don't search the drives if the game isn't in a default place.
   --full             Also copy the mod-making files (tools/, exported/, READMEs, concept art, previews).
   --dry-run          Show what would happen, but change nothing.
+  --override         Back up and replace installed mods without asking about replacement.
   -y, --yes          Answer yes to questions (it never guesses a path).
   --verbose          Also show each check and command.
   --log-file PATH    Keep a timestamped record of everything in PATH.
@@ -233,7 +234,7 @@ first_unknown_option() {
         skip { skip = 0; next }
         /^--(character|game-dir|log-file)$/ { skip = 1; next }
         /^--(character|game-dir|log-file)=/ { next }
-        /^(--all|--no-search|--full|--dry-run|-y|--yes|--verbose|-h|--help)$/ { next }
+        /^(--all|--no-search|--full|--dry-run|--override|-y|--yes|--verbose|-h|--help)$/ { next }
         { print; exit }'
 }
 
@@ -322,12 +323,12 @@ ask() {
 #   Succeeds if ANSWER means yes.
 is_yes() { [[ $1 =~ ^[yY]([eE][sS])?$ ]]; }
 
-# ask_yes_no QUESTION
+# ask_yes_no QUESTION [FLAG]
 #   Succeeds if the answer is yes: --yes, or the person says so. With no terminal to ask on,
 #   the answer is no (and it says so).
 ask_yes_no() {
     [ "$ASSUME_YES" = 1 ] && { log_info prompt "$1 Yes (--yes)."; return 0; }
-    [ "$HAVE_TTY" = 1 ] || { log_warn prompt "$1 No: there is no terminal to ask on. Use --yes to answer yes."; return 1; }
+    [ "$HAVE_TTY" = 1 ] || { log_warn prompt "$1 No: there is no terminal to ask on. Use ${2:---yes} to answer yes."; return 1; }
     is_yes "$(ask "$1 [y/N]")"
 }
 
@@ -1196,7 +1197,11 @@ install_when_self() {
     echo skipped
 }
 install_when_mod() {
-    ask_yes_no "$2 is already installed in $1. Replace it with this version?" || { log_info install "Skipped $2: kept the installed version."; echo skipped; return 0; }
+    if [ "$OVERRIDE" = 0 ] && ! ask_yes_no "$2 is already installed in $1. Replace it with this version?" --override; then
+        log_info install "Skipped $2: kept the installed version."
+        echo skipped
+        return 0
+    fi
     back_up_mod "$1/$2" "$2" || { log_error install "Not replacing $2, because the old version couldn't be backed up."; echo failed; return 0; }
     install_when_absent "$1" "$2"
 }
@@ -1216,7 +1221,12 @@ install_when_file() {
 #   or blocked.
 plan_absent() { log_info install "(dry run) Would install $2 in $1/$2."; echo planned; }
 plan_self()   { install_when_self "$@"; }
-plan_mod()    { log_info install "(dry run) Would replace the installed $2 in $1/$2 (after asking, and after a backup)."; echo planned; }
+plan_mod() {
+    local steps="after confirmation and backup"
+    [ "$OVERRIDE$ASSUME_YES" = 00 ] || steps="after backup"
+    log_info install "(dry run) Would replace the installed $2 in $1/$2 ($steps)."
+    echo planned
+}
 plan_folder() { install_when_folder "$@"; }
 plan_file()   { install_when_file "$@"; }
 
@@ -1314,7 +1324,7 @@ describe_run() {
     log_info run "Don't Starve Together character installer $SCRIPT_VERSION on $PLATFORM"
     log_info run "Installing from $CHARACTERS_ROOT ($MODE mode)"
     log_debug run "Arguments: ${*:-none}"
-    log_debug run "Settings: dry-run=$DRY_RUN yes=$ASSUME_YES all=$ALL_CHARACTERS full=$FULL no-search=$NO_SEARCH verbose=$VERBOSE terminal=$HAVE_TTY"
+    log_debug run "Settings: dry-run=$DRY_RUN override=$OVERRIDE yes=$ASSUME_YES all=$ALL_CHARACTERS full=$FULL no-search=$NO_SEARCH verbose=$VERBOSE terminal=$HAVE_TTY"
     log_debug run "Backups go to $BACKUP_ROOT"
 }
 
@@ -1368,6 +1378,7 @@ readonly SEARCH_ROOTS_OVERRIDE="${INSTALL_SH_SEARCH_ROOTS:-}"
 # Answers are read from file descriptor 3, opened once, so every question reads the next line.
 if { exec 3<"$TTY_IN"; } 2>/dev/null; then readonly HAVE_TTY=1; else readonly HAVE_TTY=0; fi
 
+readonly OVERRIDE="$(flag_value '--override' "$@")"
 readonly ASSUME_YES="$(flag_value '-y|--yes' "$@")"
 readonly ALL_CHARACTERS="$(flag_value '--all' "$@")"
 readonly DRY_RUN="$(flag_value '--dry-run' "$@")"

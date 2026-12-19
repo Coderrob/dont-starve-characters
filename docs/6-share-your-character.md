@@ -16,11 +16,9 @@ it. Players read it to learn how to install your character. Open it and:
 
 Open the `README.md` at the top of the repository (not the one in your folder).
 
-1. In the table at the top, add a row for your character. Copy Isla's row and change it.
-2. Under **Meet the characters**, add a short profile. Copy Isla's and change the words.
-   Change the picture to your character's portrait, `brave_bea/bigportraits/brave_bea.png`,
-   and write what it shows in the `alt="..."` part. People who can't see pictures hear
-   that description read out loud.
+Copy Isla's row in [Meet the characters](../README.md#meet-the-characters). Change the
+portrait path to your character's portrait (for example, `brave_bea/bigportraits/brave_bea.png`),
+link their name to their folder, and briefly describe how they play.
 
 ## Step 3: Check what you're sharing
 
