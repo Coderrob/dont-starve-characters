@@ -3,9 +3,10 @@
     <file id="0" name="ground/ground-0.png" width="192" height="192" pivot_x="0.5" pivot_y="0.5" />
   </folder>
   <folder id="1" name="swap_hat">
-    <file id="0" name="swap_hat/swap_hat-0.png" width="510" height="510" pivot_x="0.5" pivot_y="0.5" />
-    <file id="1" name="swap_hat/swap_hat-1.png" width="510" height="510" pivot_x="0.5" pivot_y="0.5" />
-    <file id="2" name="swap_hat/swap_hat-2.png" width="510" height="510" pivot_x="0.5" pivot_y="0.5" />
-    <file id="3" name="swap_hat/swap_hat-3.png" width="510" height="510" pivot_x="0.5" pivot_y="0.5" />
+    <file id="0" name="swap_hat/swap_hat-0.png" width="256" height="256" pivot_x="0.5" pivot_y="0" />
+    <file id="1" name="swap_hat/swap_hat-1.png" width="256" height="256" pivot_x="0.597656" pivot_y="0.039063" />
+    <file id="2" name="swap_hat/swap_hat-2.png" width="256" height="256" pivot_x="0.5" pivot_y="0" />
+    <file id="3" name="swap_hat/swap_hat-3.png" width="510" height="510" pivot_x="0.5" pivot_y="0.245098" />
+    <file id="4" name="swap_hat/swap_hat-4.png" width="320" height="288" pivot_x="0.5" pivot_y="0.055556" />
   </folder>
 </spriter_data>

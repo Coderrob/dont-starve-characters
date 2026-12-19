@@ -215,6 +215,11 @@ can request other frames. For a single static hand sprite, the repository compil
 reads `dst_duration="9"` on the frame 0 `<file>` in the item's SCML. That sprite
 covers indices 0 through 8. A file without this attribute covers one index.
 
+Worn equipment uses different frame numbers. Watniss's quiver uses `swap_body`
+frames 0–5 for the chest strap, 6–8 for the back view and 9–12 for the quiver
+behind the torso. A single pose can show the strap and quiver together. Wheeta's
+rock uses `swap_hat` frame 4 in `hide_idle`. Its bottom edge sits at ground level.
+
 Items from `dst add item` (the bow, the trident, ...) borrow the game's art until you give
 them yours. `dst list` shows which: `item bow (stand-in art)` or `item bow (own art)`. Each
 item's stand-in is the `art` table in `scripts/brave_bea_<item>_def.lua`, and its
