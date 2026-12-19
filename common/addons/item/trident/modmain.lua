@@ -7,6 +7,19 @@ do
 
     PrefabFiles[#PrefabFiles + 1] = "{{id}}_trident"
 
+    -- {{start}} in the starting items (a new character gets them when they first spawn),
+    -- and its picture in the lobby.
+    local starting_items = GLOBAL.TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT
+    local start = starting_items.{{ID}} or {}
+    starting_items.{{ID}} = start
+    for _ = 1, {{start}} do
+        start[#start + 1] = TRIDENT.name
+    end
+    GLOBAL.TUNING.STARTING_ITEM_IMAGE_OVERRIDE[TRIDENT.name] = {
+        atlas = TRIDENT.art.atlas or GLOBAL.GetInventoryItemAtlas(TRIDENT.art.image .. ".tex"),
+        image = TRIDENT.art.image .. ".tex",
+    }
+
     local function Ingredients(list)
         local ingredients = {}
         for _, entry in ipairs(list) do
@@ -15,12 +28,13 @@ do
         return ingredients
     end
 
-    -- In {{name}}'s own crafting tab: only characters with the owner tag can make it.
+    -- In {{name}}'s own crafting tab (and the game's matching tab): only characters with the
+    -- owner tag can make it.
     AddCharacterRecipe(TRIDENT.name, Ingredients(TRIDENT.recipe), GLOBAL.TECH.NONE, {
         builder_tag = TRIDENT.owner_tag,
         image = TRIDENT.art.image .. ".tex",
         atlas = TRIDENT.art.atlas,
-    })
+    }, { "WEAPONS" })
 
     -- Characters made by tools/dst.py already have the owner tag; this covers any that don't.
     AddPrefabPostInit("{{id}}", function(inst)

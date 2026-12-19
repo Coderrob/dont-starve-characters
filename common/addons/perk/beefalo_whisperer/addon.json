@@ -1,6 +1,6 @@
 {
   "description": "Beefalo whisperer: angry beefalo near the character (in heat, or fighting a player) calm down and leave their target alone for a while.",
-  "lua": ["lines"],
+  "lua": ["lines", "calm"],
   "settings": {
     "radius": {
       "type": "number",

@@ -201,63 +201,12 @@ do
     local G = GLOBAL
     local RADIUS, PERIOD, CHANCE, CALM = 8, 2, 0.25, 6
     local RADIUS_SQ = RADIUS * RADIUS
-    local CALMS = "perk_calming_presence_dr_wholly"
+    -- A calmed creature is put on the game's "don't fight this one" list (see the calm library).
+    local Calm = G.require("dr_wholly_calm/calm").New("perk_calming_presence_dr_wholly", CALM)
     local MUST = { "_combat" }
     local CANT = {
         "player", "playerghost", "epic", "wall", "structure", "INLIMBO", "FX", "NOCLICK", "DECOR",
     }
-
-    -- The calm adds the player to the game's own "don't fight this one" list on the creature's
-    -- combat component. This perk keeps its own note of each calm it started (with the
-    -- timer that ends it), so it only ever takes away what it added.
-    local function StopCalm(creature, player)
-        creature[CALMS][player] = nil
-        local combat = creature.components.combat
-        if combat ~= nil then
-            combat:RemoveShouldAvoidAggro(player)
-        end
-    end
-
-    local function AttackerOf(data)
-        return data ~= nil and data.attacker or nil
-    end
-
-    local function CalmTimer(creature, attacker)
-        return attacker ~= nil and creature[CALMS][attacker] or nil
-    end
-
-    -- Hit while calm: the calm toward that attacker ends and the creature fights back.
-    local function OnAttacked(creature, data)
-        local attacker = AttackerOf(data)
-        local timer = CalmTimer(creature, attacker)
-        if timer ~= nil then
-            timer:Cancel()
-            StopCalm(creature, attacker)
-            creature.components.combat:SetTarget(attacker)
-        end
-    end
-
-    local function CalmsOf(creature)
-        if creature[CALMS] == nil then
-            creature[CALMS] = {}
-            creature:ListenForEvent("attacked", OnAttacked)
-        end
-        return creature[CALMS]
-    end
-
-    -- Calming again restarts the timer. The timer lives on the creature, so it goes away
-    -- with it.
-    local function Calm(creature, player)
-        local calms = CalmsOf(creature)
-        local combat = creature.components.combat
-        if calms[player] ~= nil then
-            calms[player]:Cancel()
-        else
-            combat:SetShouldAvoidAggro(player)
-        end
-        combat:DropTarget()
-        calms[player] = creature:DoTaskInTime(CALM, StopCalm, player)
-    end
 
     local function IsNearPlayer(inst, target)
         return target ~= nil and target.isplayer and target:GetDistanceSqToInst(inst) < RADIUS_SQ
@@ -511,65 +460,14 @@ do
     local SPEECH, LINE = "DR_WHOLLY", "ANNOUNCE_BEEFALO_CALMED"
     local RADIUS, PERIOD, CALM = 10, 1, 10
     local SAY_GAP = 10
-    local CALMS = "perk_beefalo_whisperer_dr_wholly"
+    -- A calmed beefalo is put on the game's "don't fight this one" list (see the calm library).
+    local Calm = G.require("dr_wholly_calm/calm").New("perk_beefalo_whisperer_dr_wholly", CALM)
     local BEEFALO = { "beefalo" }
     local CANT = { "INLIMBO", "player" }
 
     local speech = G.STRINGS.CHARACTERS.DR_WHOLLY
     if speech[LINE] == nil then
         speech[LINE] = { "There, there. Let it all out.", "Who's a big angry fluffball? You are." }
-    end
-
-    -- The calm adds the target to the game's own "don't fight this one" list on the beefalo's
-    -- combat component. This perk keeps its own note of each calm it started (with the
-    -- timer that ends it), so it only ever takes away what it added.
-    local function StopCalm(beefalo, target)
-        beefalo[CALMS][target] = nil
-        local combat = beefalo.components.combat
-        if combat ~= nil then
-            combat:RemoveShouldAvoidAggro(target)
-        end
-    end
-
-    local function AttackerOf(data)
-        return data ~= nil and data.attacker or nil
-    end
-
-    local function CalmTimer(beefalo, attacker)
-        return attacker ~= nil and beefalo[CALMS][attacker] or nil
-    end
-
-    -- Hit while calm: the calm toward that attacker ends and the beefalo fights back.
-    local function OnAttacked(beefalo, data)
-        local attacker = AttackerOf(data)
-        local timer = CalmTimer(beefalo, attacker)
-        if timer ~= nil then
-            timer:Cancel()
-            StopCalm(beefalo, attacker)
-            beefalo.components.combat:SetTarget(attacker)
-        end
-    end
-
-    local function CalmsOf(beefalo)
-        if beefalo[CALMS] == nil then
-            beefalo[CALMS] = {}
-            beefalo:ListenForEvent("attacked", OnAttacked)
-        end
-        return beefalo[CALMS]
-    end
-
-    -- Calming again restarts the timer. The timer lives on the beefalo, so it goes away
-    -- with it.
-    local function Calm(beefalo, target)
-        local calms = CalmsOf(beefalo)
-        local combat = beefalo.components.combat
-        if calms[target] ~= nil then
-            calms[target]:Cancel()
-        else
-            combat:SetShouldAvoidAggro(target)
-        end
-        combat:DropTarget()
-        calms[target] = beefalo:DoTaskInTime(CALM, StopCalm, target)
     end
 
     -- In heat, the whole herd is "in mood" (the beefalo prefab gives GetIsInMood).
