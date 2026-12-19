@@ -30,7 +30,7 @@ local BOW = {
   },
   arrow = {
     name = "{{id}}_arrow",
-    recipe = { { "twigs", 1 }, { "feather_crow", 1 }, { "flint", 1 } },
+    feathers = { "feather_crow", "feather_robin", "feather_robin_winter", "feather_canary" },
     makes = {{arrows}},
   },
   quiver = {

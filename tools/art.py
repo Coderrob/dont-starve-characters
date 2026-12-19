@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import character
+import sheets
 
 CONCEPT = "tools/concept"
 BOX = re.compile(r"\d+,\d+,\d+,\d+")
@@ -136,6 +137,15 @@ def with_head_box(settings: character.Settings, pictures: Pictures) -> character
     return {**settings, "ui": {**settings.get("ui", {}), "head_box": head_box(pictures.head_box)}}
 
 
+def check_sheet_portrait(root: Path, role: str, source: Path | None) -> None:
+    """Refuse to silently replace a painting that a sheet would hide."""
+    portrait = root / sheets.FOLDER / f"portrait-{role}.png"
+    if source is not None and portrait.is_file():
+        raise ValueError(
+            f"Edit {portrait} directly or move it outside the sheets folder before using dst art"
+        )
+
+
 def set_pictures(root: Path, pictures: Pictures) -> list[str]:
     """Copy the pictures in and point character.json at them. Returns the settings changed.
 
@@ -144,6 +154,8 @@ def set_pictures(root: Path, pictures: Pictures) -> list[str]:
     if pictures.head_box is not None:
         head_box(pictures.head_box)  # before anything is copied
     check_pictures(pictures)
+    check_sheet_portrait(root, "figure", pictures.painting)
+    check_sheet_portrait(root, "ghost", pictures.ghost)
     saved = snapshot(targets(root, pictures))
     try:
         return pointed_at(root, pictures)

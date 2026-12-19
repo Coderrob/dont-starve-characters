@@ -5,6 +5,68 @@ Run these commands from the top of the repository. If you just finished guide 3 
 [guide 2](2-start-your-character.md) first. Run the tools through uv, as in
 `python -m uv run tools/dst.py build brave_bea`, so they have the packages they need.
 
+## Draw on the example sheets
+
+### For the artist
+
+Copy the entire [example sheets folder](example/sheets/) to your drawing workspace.
+You can start before the developer creates the mod. Any editor that saves transparent
+PNGs will work. To try one change, recolor the hair in the first drawing on
+[`heads.png`](example/sheets/heads.png) and send the folder back for a test build.
+
+1. Open the transparent page. Import the matching image from `guides/` as a locked
+   bottom layer. The [head guide](example/sheets/guides/heads.png) shows the front,
+   side, rear and special views, then the versions used under hats.
+2. Redraw each part in its own square or rectangle. You can move the drawing inside
+   the cell. Leave clear space around it and keep the same general proportions, especially
+   where the neck, hands and feet meet other parts. Keep separate details like two eyes
+   together in the same cell.
+3. Hide the guide and any background before exporting. Keep the original PNG name
+   and canvas size. Leave unchanged drawings in place. Erasing a drawing hides that
+   frame in the game. Dark unused spaces on the guide must stay empty.
+4. Return the whole folder, including the untouched `layout.json`. Keep layered working
+   files elsewhere. No coordinates, file numbering or animation settings are needed.
+
+| Page | What to draw |
+| --- | --- |
+| `heads.png`, `hair.png` | Head shapes, hair, hat variants and character icon |
+| `expressions.png` | Eyes, mouths, cheeks and special expressions |
+| `body.png`, `limbs.png` | Clothing, torso, hips, arms, hands, legs and feet |
+| `ghost.png`, `effects.png` | Ghost parts and effects. Keep the examples for any unchanged effects. |
+| `portrait-figure.png`, `portrait-ghost.png` | Two whole paintings on transparent backgrounds for the menus. Follow the examples for head placement. |
+| `item-*.png` | Only on characters with custom equipment. Includes the inventory icon and each rig pose. |
+
+### For the developer
+
+For a new character, copy the finished folder to `brave_bea/tools/sheets/` so the
+layout is at `brave_bea/tools/sheets/layout.json`. Alternatively, generate a fresh
+standalone copy with `python -m uv run tools/dst.py sheet` in the repository root.
+
+For an **existing character**, first export its own rig, portraits and custom equipment
+with `python -m uv run tools/dst.py sheet brave_bea`. This creates the folder inside
+the mod and refuses to replace existing sheets. Give the artist that copy. The common
+grid is the same across characters, but the original drawing bounds belong to each rig.
+
+After each handoff, run the normal commands.
+
+```sh
+python -m uv run tools/dst.py build brave_bea
+python -m uv run tools/dst.py verify brave_bea
+```
+
+The build slices the pages after any custom generator runs, trims transparency,
+fits each drawing proportionally inside its original visible bounds and keeps its
+Spriter pivot and timing. It rejects canvas resizing, ink in unused cells and ink
+within eight pixels of a cell edge. Check large changes to silhouettes in game.
+The tool cannot infer where a joint belongs in a completely different pose.
+
+While the sheets are present they own the corresponding frames. Edit the pages
+instead of individual exported PNGs. The two portrait PNGs take precedence over
+the configured paintings when UI generation is enabled. Remove the corresponding
+portrait PNG from the pack to use the configured painting again. New equipment
+added later can still build from its own files. Commit the sheets and rebuilt
+outputs together. The installer skips the source folder.
+
 ## Choose how to supply the artwork
 
 Every mod has a `character.json` next to `modmain.lua`. `dst new` makes one that builds
@@ -209,6 +271,16 @@ folder. When changing a drawing, export the inventory PNG and each affected rig
 frame before building. For Winnick's basket, `trap_basket.png` supplies the set
 pose, `trap_basket_full.png` the sprung pose and `trap_basket_flight.png` the
 inventory, held and airborne poses.
+
+The 64-pixel inventory slot applies only to the icon. The equipped drawing uses
+the player's hand as its pivot. The compiler reads optional `dst_scale` and
+`dst_angle` attributes on the held sprite's SCML `<file>` entry. Their defaults
+are 1 and 0 degrees counterclockwise. This keeps the source sheet, ground pose
+and inventory icon independent of the equipped size. Measure the visible ink
+in the compiled pose. Winnick's trident spans about 320 units, Wheeta's loaf
+about 260 and Watniss's bow about 310 across its tips. Watniss uses the blowdart
+animation to shoot. In the equipped sprite the string runs below the grip, so the
+firing pose brings the string toward her and the wooden limbs toward the target.
 
 The player requests frame 1 of `swap_object` while standing and running. Attacks
 can request other frames. For a single static hand sprite, the repository compiler

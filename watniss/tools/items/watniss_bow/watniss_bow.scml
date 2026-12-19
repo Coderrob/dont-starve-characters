@@ -3,6 +3,6 @@
     <file id="0" name="ground/ground-0.png" width="192" height="192" pivot_x="0.5" pivot_y="0.5" />
   </folder>
   <folder id="1" name="swap_watniss_bow">
-    <file id="0" name="swap_watniss_bow/swap_watniss_bow-0.png" dst_duration="9" width="388" height="388" pivot_x="0.5" pivot_y="0.5" />
+    <file id="0" name="swap_watniss_bow/swap_watniss_bow-0.png" dst_duration="9" dst_scale="1.5" dst_angle="-68" width="388" height="388" pivot_x="0.518041" pivot_y="0.512887" />
   </folder>
 </spriter_data>

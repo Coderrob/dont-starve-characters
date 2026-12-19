@@ -8,6 +8,7 @@
     dst set brave_bea --health 200 --speed 1.25 --name Bea --title "The Fearless"
     dst items brave_bea --add flint --remove torch
     dst art brave_bea --painting bea.png --cutout --head-box auto
+    dst sheet [brave_bea]                  (editable sprite sheets and labeled guides)
     dst slice brave_bea                     (find brave_bea-concept.png or .jpg)
     dst rename brave_bea fearless_bea
     dst next brave_bea                     (what's still placeholder, and what to do next)
@@ -56,6 +57,7 @@ import lua_libs
 import nextsteps
 import rename
 import scaffold
+import sheets
 import slice_concept
 import speech
 from build import build
@@ -524,6 +526,23 @@ def cmd_items(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sheet(args: argparse.Namespace) -> int:
+    """Set up editable pages for the standard rig or an existing character."""
+    if args.character:
+        root = character_root(args.character)
+        destination = character.local(root, sheets.FOLDER)
+        sheets.template(root, character.config(root), destination)
+        print(f"Edit PNGs in {destination}, then run dst build {root.name}.")
+    else:
+        destination = Path.cwd() / "sheets"
+        sheets.starter(destination)
+        print(
+            f"Edit PNGs in {destination}, then copy the sheets folder into your new character's tools folder."
+        )
+    print("Use guides/ for reference. Keep the canvas sizes and transparent backgrounds.")
+    return 0
+
+
 def cmd_slice(args: argparse.Namespace) -> int:
     """Cut a concept picture into editable pieces, print where to review them, and return 0."""
     root = character_root(args.character)
@@ -940,6 +959,14 @@ def setup_items(parser: argparse.ArgumentParser) -> None:
     parser.set_defaults(run=cmd_items)
 
 
+def setup_sheet(parser: argparse.ArgumentParser) -> None:
+    """Allow a standalone starter pack or an existing mod."""
+    parser.add_argument(
+        "character", nargs="?", help="character to export, or omit to make a standalone sheets folder"
+    )
+    parser.set_defaults(run=cmd_sheet)
+
+
 def setup_slice(parser: argparse.ArgumentParser) -> None:
     """Add the arguments of `dst slice` and make it run `cmd_slice`."""
     parser.add_argument("character", help="character folder name")
@@ -1038,6 +1065,7 @@ COMMANDS: tuple[tuple[str, str, Setup], ...] = (
     ("set", "change names, story, stats, speed, voice, gender, author or version", setup_set),
     ("items", "list, add or remove starting items", setup_items),
     ("art", "use new pictures for the portraits and icons", setup_art),
+    ("sheet", "make editable PNG sheets and labeled guides for the character build", setup_sheet),
     ("slice", "extract editable front-view pieces from a single character concept", setup_slice),
     ("rename", "rename a character (folder, files and code)", setup_rename),
     ("next", "what's still placeholder in a character, and what to do next", setup_next),
@@ -1083,6 +1111,7 @@ COMMAND_GUIDES = {
     "speech": "code",
     "list": "code",
     "art": "art",
+    "sheet": "art",
     "slice": "art",
     "build": "art",
     "verify": "test",

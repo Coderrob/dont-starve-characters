@@ -7,6 +7,8 @@ or with `--help` after a command, for the details. [The art guide](../docs/4-mak
 includes a minimal configuration and a complete portrait example.
 
 ```sh
+python -m uv run tools/dst.py sheet                  # standalone sheets/ for a new design
+python -m uv run tools/dst.py sheet brave_bea        # export the mod into brave_bea/tools/sheets/
 python -m uv run tools/dst.py slice brave_bea        # drop brave_bea-concept.jpg in brave_bea/ first
 python -m uv run tools/dst.py build awesome_isla      # or --all
 python -m uv run tools/dst.py verify awesome_isla     # or --all; also finds stale art and add-ons
@@ -49,6 +51,7 @@ Every command's `--help` ends with the guide that explains it, and so does every
 | `stamp.py` | Fingerprints the art's inputs at build time, so stale art is noticed. |
 | `templates.py`, `textfiles.py` | Filling `{{placeholders}}` (escaped for Lua), and reading and writing text with its line endings kept. |
 | `character.py` | Reads and checks `character.json`, and runs a command for one or every character. |
+| `sheets.py` | Export [editable pages](../docs/example/sheets/) and fit cells to their original sprites during a build. |
 | `build.py`, `verify.py` | Build the art and shared Lua; check the result. |
 
 ## Inputs and outputs

@@ -3,6 +3,6 @@
     <file id="0" name="ground/ground-0.png" width="80" height="64" pivot_x="0.5" pivot_y="0.5" />
   </folder>
   <folder id="1" name="swap_winnick_trident">
-    <file id="0" name="swap_winnick_trident/swap_winnick_trident-0.png" dst_duration="9" width="64" height="128" pivot_x="0.5" pivot_y="0.234375" />
+    <file id="0" name="swap_winnick_trident/swap_winnick_trident-0.png" dst_duration="9" dst_angle="-12" dst_scale="2.875" width="64" height="128" pivot_x="0.5" pivot_y="0.28125" />
   </folder>
 </spriter_data>

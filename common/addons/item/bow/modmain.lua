@@ -11,18 +11,23 @@ do
     -- The quiver's window and what it holds, for the server and every client.
     GLOBAL.require("containers").params[BOW.quiver.name] = BOW.quiver.container
 
-    -- {{start}} bows in the starting items (a new character gets them when they first spawn),
-    -- and its picture in the lobby.
+    -- The game gives this list once on initial spawn and stacks identical arrows.
     local starting_items = GLOBAL.TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT
     local start = starting_items.{{ID}} or {}
     starting_items.{{ID}} = start
-    for _ = 1, {{start}} do
-        start[#start + 1] = BOW.bow.name
+    local function StartingItem(item, art, count)
+        for _ = 1, count do
+            start[#start + 1] = item.name
+        end
+        GLOBAL.TUNING.STARTING_ITEM_IMAGE_OVERRIDE[item.name] = {
+            atlas = art.atlas or GLOBAL.GetInventoryItemAtlas(art.image .. ".tex"),
+            image = art.image .. ".tex",
+        }
     end
-    GLOBAL.TUNING.STARTING_ITEM_IMAGE_OVERRIDE[BOW.bow.name] = {
-        atlas = BOW.art.bow.atlas or GLOBAL.GetInventoryItemAtlas(BOW.art.bow.image .. ".tex"),
-        image = BOW.art.bow.image .. ".tex",
-    }
+
+    StartingItem(BOW.bow, BOW.art.bow, {{start}})
+    StartingItem(BOW.quiver, BOW.art.quiver, {{start_quiver}})
+    StartingItem(BOW.arrow, BOW.art.arrow, {{start_arrows}})
 
     local function Ingredients(list)
         local ingredients = {}
@@ -34,9 +39,10 @@ do
 
     -- In {{name}}'s own crafting tab (and the game's matching tabs): only characters with
     -- the owner tag can make them.
-    local function Recipe(item, art, makes, filters)
+    local function Recipe(item, art, makes, filters, product)
         AddCharacterRecipe(item.name, Ingredients(item.recipe), GLOBAL.TECH.NONE, {
             builder_tag = BOW.owner_tag,
+            product = product,
             numtogive = makes,
             image = art.image .. ".tex",
             atlas = art.atlas,
@@ -44,7 +50,15 @@ do
     end
 
     Recipe(BOW.bow, BOW.art.bow, 1, { "WEAPONS" })
-    Recipe(BOW.arrow, BOW.art.arrow, BOW.arrow.makes, { "WEAPONS" })
+    -- Keep the original crow recipe ID for saved crafting shortcuts. Every variant
+    -- produces the same stackable arrow accepted by the quiver.
+    for index, feather in ipairs(BOW.arrow.feathers) do
+        local variant = {
+            name = index == 1 and BOW.arrow.name or BOW.arrow.name .. "_" .. feather,
+            recipe = { { "twigs", 1 }, { feather, 1 }, { "flint", 1 } },
+        }
+        Recipe(variant, BOW.art.arrow, BOW.arrow.makes, { "WEAPONS" }, BOW.arrow.name)
+    end
     Recipe(BOW.quiver, BOW.art.quiver, 1, { "CLOTHING", "CONTAINERS" })
 
     -- Characters made by tools/dst.py already have the owner tag; this covers any that don't.

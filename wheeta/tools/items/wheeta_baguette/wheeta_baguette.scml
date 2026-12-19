@@ -3,6 +3,6 @@
     <file id="0" name="ground/ground-0.png" width="80" height="64" pivot_x="0.5" pivot_y="0.5" />
   </folder>
   <folder id="1" name="swap_wheeta_baguette">
-    <file id="0" name="swap_wheeta_baguette/swap_wheeta_baguette-0.png" dst_duration="9" width="64" height="128" pivot_x="0.5" pivot_y="0.375" />
+    <file id="0" name="swap_wheeta_baguette/swap_wheeta_baguette-0.png" dst_duration="9" dst_angle="-4" dst_scale="2.375" width="64" height="128" pivot_x="0.5" pivot_y="0.296875" />
   </folder>
 </spriter_data>

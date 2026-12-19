@@ -14,7 +14,7 @@
   "addons": {
     "item bow": {
       "files": {
-        "scripts/watniss_bow_def.lua": "bb821de8dad5c38f",
+        "scripts/watniss_bow_def.lua": "ba08c8f3da29972c",
         "scripts/prefabs/watniss_bow.lua": "23fad19c8ab80014"
       },
       "settings": {
@@ -23,19 +23,21 @@
         "range": "12",
         "uses": "100",
         "arrows": "4",
-        "start": "0"
+        "start_arrows": "20",
+        "start_quiver": "1",
+        "start": "1"
       }
     },
     "perk afraid_of_dark": {
       "files": {},
       "settings": {
-        "multiplier": "2"
+        "multiplier": "1.25"
       }
     },
     "perk needs_company": {
       "files": {},
       "settings": {
-        "points": "5",
+        "points": "2",
         "radius": "12"
       }
     },
