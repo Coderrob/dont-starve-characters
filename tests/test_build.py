@@ -58,6 +58,20 @@ class CharacterBuild(unittest.TestCase):
         rendered = render_frame(geometry, atlases, frame)
         self.assertEqual(rendered.getchannel("A").getextrema(), (128, 128))
 
+    def test_sprite_pose(self) -> None:
+        """Rotating and enlarging a frame also transforms its off-centre grip."""
+        self.write_scml(self.entry.replace("<file ", '<file dst_scale="2" dst_angle="90" '))
+        self.compile()
+        geometry, _ = load_zip(self.archive)
+        frame = geometry["symbols"][0][2][0]
+        self.assertEqual((frame["w"], frame["h"]), (16, 16))
+        self.assertAlmostEqual(frame["x"], -16)
+        self.assertAlmostEqual(frame["y"], 12)
+        for invalid in ('dst_scale="0"', 'dst_scale="inf"', 'dst_angle="nan"'):
+            self.write_scml(self.entry.replace("<file ", f"<file {invalid} "))
+            with self.assertRaisesRegex(ValueError, "invalid dst_scale or dst_angle"):
+                self.compile()
+
     def test_sprite_duration(self) -> None:
         """Keep the full requested frame range in build.bin and reject empty ranges."""
         self.write_scml(self.entry.replace("<file ", '<file dst_duration="9" '))

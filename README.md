@@ -6,11 +6,11 @@ Custom characters for Don't Starve Together. Each character folder is a complete
 
 | Portrait | Character | Play style |
 | --- | --- | --- |
-| <img src="awesome_isla/bigportraits/awesome_isla.png" alt="" width="56"> | [Awesome Isla](awesome_isla/) | Never gets hungry, glows in the dark, and raises a Tallbird that guards her. Monsters can't hurt her. |
-| <img src="dr_wholly/bigportraits/dr_wholly.png" alt="" width="56"> | [Dr Wholly](dr_wholly/) | Restores friends' sanity by the fire at night, calms beasts, and talks plants into growing faster. |
-| <img src="watniss/bigportraits/watniss.png" alt="" width="56"> | [Watniss](watniss/) | Shoots from afar but hits harder up close. She's afraid of the dark and gets nightmares in tents. |
-| <img src="wheeta/bigportraits/wheeta.png" alt="" width="56"> | [Wheeta](wheeta/) | Fights with a stale baguette and can use three rocks to disguise himself as a boulder. |
-| <img src="winnick/bigportraits/winnick.png" alt="" width="56"> | [Winnick](winnick/) | Wields a trident, throws a basket to catch rabbits, and sometimes catches two fish at once. |
+| <img src="awesome_isla/bigportraits/awesome_isla.png" alt="" width="128"> | [Awesome Isla](awesome_isla/) | Never gets hungry, glows in the dark, and raises a Tallbird that guards her. Monsters can't hurt her. |
+| <img src="dr_wholly/bigportraits/dr_wholly.png" alt="" width="128"> | [Dr Wholly](dr_wholly/) | Restores friends' sanity by the fire at night, calms beasts, and talks plants into growing faster. |
+| <img src="watniss/bigportraits/watniss.png" alt="" width="128"> | [Watniss](watniss/) | Starts with a bow, quiver and 20 arrows. Hits harder up close. She's afraid of the dark and gets nightmares in tents. |
+| <img src="wheeta/bigportraits/wheeta.png" alt="" width="128"> | [Wheeta](wheeta/) | Fights with a stale baguette and can use three rocks to disguise himself as a boulder. |
+| <img src="winnick/bigportraits/winnick.png" alt="" width="128"> | [Winnick](winnick/) | Wields a trident, throws a basket to catch rabbits, and sometimes catches two fish at once. |
 
 ## How to play as one of these characters
 
@@ -60,6 +60,10 @@ folder into your game's `mods` folder, turn the mod on in the game's **Mods** sc
 the character when you start a world. Copy only the character's folder, not this whole repository.
 
 ## Building character assets
+
+**Drawing a new character?** Copy the [editable example sheets](docs/example/sheets/)
+and redraw the parts in place. The [artist guide](docs/4-make-the-art.md#draw-on-the-example-sheets)
+shows how to hand them off for a build. No game installation or programming is needed to draw.
 
 The [shared toolkit](tools/README.md) reads each mod's `character.json`. It builds
 both animation archives and compiles the menu artwork. Players can skip this step.

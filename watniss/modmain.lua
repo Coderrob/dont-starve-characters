@@ -114,18 +114,23 @@ do
     -- The quiver's window and what it holds, for the server and every client.
     GLOBAL.require("containers").params[BOW.quiver.name] = BOW.quiver.container
 
-    -- 0 bows in the starting items (a new character gets them when they first spawn),
-    -- and its picture in the lobby.
+    -- The game gives this list once on initial spawn and stacks identical arrows.
     local starting_items = GLOBAL.TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT
     local start = starting_items.WATNISS or {}
     starting_items.WATNISS = start
-    for _ = 1, 0 do
-        start[#start + 1] = BOW.bow.name
+    local function StartingItem(item, art, count)
+        for _ = 1, count do
+            start[#start + 1] = item.name
+        end
+        GLOBAL.TUNING.STARTING_ITEM_IMAGE_OVERRIDE[item.name] = {
+            atlas = art.atlas or GLOBAL.GetInventoryItemAtlas(art.image .. ".tex"),
+            image = art.image .. ".tex",
+        }
     end
-    GLOBAL.TUNING.STARTING_ITEM_IMAGE_OVERRIDE[BOW.bow.name] = {
-        atlas = BOW.art.bow.atlas or GLOBAL.GetInventoryItemAtlas(BOW.art.bow.image .. ".tex"),
-        image = BOW.art.bow.image .. ".tex",
-    }
+
+    StartingItem(BOW.bow, BOW.art.bow, 1)
+    StartingItem(BOW.quiver, BOW.art.quiver, 1)
+    StartingItem(BOW.arrow, BOW.art.arrow, 20)
 
     local function Ingredients(list)
         local ingredients = {}
@@ -137,9 +142,10 @@ do
 
     -- In Watniss's own crafting tab (and the game's matching tabs): only characters with
     -- the owner tag can make them.
-    local function Recipe(item, art, makes, filters)
+    local function Recipe(item, art, makes, filters, product)
         AddCharacterRecipe(item.name, Ingredients(item.recipe), GLOBAL.TECH.NONE, {
             builder_tag = BOW.owner_tag,
+            product = product,
             numtogive = makes,
             image = art.image .. ".tex",
             atlas = art.atlas,
@@ -147,7 +153,15 @@ do
     end
 
     Recipe(BOW.bow, BOW.art.bow, 1, { "WEAPONS" })
-    Recipe(BOW.arrow, BOW.art.arrow, BOW.arrow.makes, { "WEAPONS" })
+    -- Keep the original crow recipe ID for saved crafting shortcuts. Every variant
+    -- produces the same stackable arrow accepted by the quiver.
+    for index, feather in ipairs(BOW.arrow.feathers) do
+        local variant = {
+            name = index == 1 and BOW.arrow.name or BOW.arrow.name .. "_" .. feather,
+            recipe = { { "twigs", 1 }, { feather, 1 }, { "flint", 1 } },
+        }
+        Recipe(variant, BOW.art.arrow, BOW.arrow.makes, { "WEAPONS" }, BOW.arrow.name)
+    end
     Recipe(BOW.quiver, BOW.art.quiver, 1, { "CLOTHING", "CONTAINERS" })
 
     -- Characters made by tools/dst.py already have the owner tag; this covers any that don't.
@@ -181,7 +195,7 @@ end
 -- [end add-on: item bow]
 
 -- [dst add-on: perk afraid_of_dark] Added by `dst add`. Don't edit this block: `dst remove perk watniss afraid_of_dark` takes it out.
--- Watniss loses sanity 2 times as fast as normal in the dark: at dusk, at
+-- Watniss loses sanity 1.25 times as fast as normal in the dark: at dusk, at
 -- night and in caves (light nearby still helps; 1 is normal). It multiplies the game's
 -- own dark drain (the sanity component's night_drain_mult), so it adds to any change
 -- made in the character's prefab file.
@@ -189,19 +203,19 @@ end
 AddPrefabPostInit("watniss", function(inst)
     if GLOBAL.TheWorld.ismastersim then
         local sanity = inst.components.sanity
-        sanity.night_drain_mult = sanity.night_drain_mult * 2
+        sanity.night_drain_mult = sanity.night_drain_mult * 1.25
     end
 end)
 -- [end add-on: perk afraid_of_dark]
 
 -- [dst add-on: perk needs_company] Added by `dst add`. Don't edit this block: `dst remove perk watniss needs_company` takes it out.
 -- At night Watniss needs company: with no other living player within 12 (4 is
--- about one tile), Watniss loses 5 extra sanity a minute. With company, or by
+-- about one tile), Watniss loses 2 extra sanity a minute. With company, or by
 -- day and at dusk, nothing extra. Night is the world's clock, in caves too.
 -- Change it with: dst add perk watniss needs_company --set points=8 --set radius=16
 do
     local G = GLOBAL
-    local DRAIN = 5 / 60
+    local DRAIN = 2 / 60
     local RADIUS_SQ = 12 * 12
     local KEY = "watniss_perk_needs_company"
 

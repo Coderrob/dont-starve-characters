@@ -1,5 +1,5 @@
 {
-  "description": "A bow, arrows and quiver only this character can craft: the bow (1 Rope, 3 Twigs) shoots like a blow dart, using one arrow (1 Twigs, 1 Crow Feather, 1 Flint make 4) per shot from the quiver (1 Pig Skin, 1 Rope) worn on the body. Arrows hit harder the closer the target.",
+  "description": "A bow, arrows and quiver only this character can craft: the bow (1 Rope, 3 Twigs) shoots like a blow dart, using one arrow (1 Twig, 1 Crow, Redbird, Snowbird or Canary Feather and 1 Flint make 4) per shot from the quiver (1 Pig Skin, 1 Rope) worn on the body. Arrows hit harder the closer the target.",
   "files": {
     "bow_def.lua": "scripts/{{id}}_bow_def.lua",
     "prefab.lua": "scripts/prefabs/{{id}}_bow.lua"
@@ -39,6 +39,20 @@
       "help": "arrows one craft makes (a whole number)",
       "minimum": 1,
       "maximum": 20
+    },
+    "start_arrows": {
+      "type": "integer",
+      "default": "0",
+      "help": "arrows in the starting inventory, independent of the crafting yield",
+      "minimum": 0,
+      "maximum": 20
+    },
+    "start_quiver": {
+      "type": "integer",
+      "default": "0",
+      "help": "include a quiver in the starting inventory (1 for yes, 0 for no)",
+      "minimum": 0,
+      "maximum": 1
     },
     "start": {
       "type": "integer",

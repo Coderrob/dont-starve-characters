@@ -213,7 +213,7 @@ python -m uv run tools/dst.py add item brave_bea bow --set damage=40 --set range
 
 | Item | What it is | Recipe | Settings |
 | --- | --- | --- | --- |
-| `bow` | A bow, arrows and a quiver. Wear the quiver (body slot, holds only the arrows) and the bow shoots one arrow per shot, from far away. Arrows hit harder the closer the target. With no arrows it only bashes. | Bow: 1 Rope, 3 Twigs. 4 arrows: 1 Twigs, 1 Crow Feather, 1 Flint. Quiver: 1 Pig Skin, 1 Rope. | `damage` (34), `close_bonus` (0.25 = a quarter more up close), `range` (12), `uses` (100), `arrows` made per craft (4), `start`: bows she starts with (0) |
+| `bow` | A bow, arrows and a quiver. Wear the quiver (body slot, holds only the arrows) and the bow shoots one arrow per shot, from far away. Arrows hit harder the closer the target. With no arrows it only bashes. | Bow: 1 Rope, 3 Twigs. 4 arrows from 1 Twig, 1 Flint and 1 Crow, Redbird, Snowbird or Canary Feather. Quiver: 1 Pig Skin, 1 Rope. | `damage` (34), `close_bonus` (0.25 = a quarter more up close), `range` (12), `uses` (100), `arrows` made per craft (4), starting bows `start` (0), `start_quiver` (0 or 1), `start_arrows` (0 to 20, default 0) |
 | `baguette` | A stale baguette that fights like a spear, only harder. | 3 Seeds, 1 Ash | `damage` (51), `uses` (150), `start` (1) |
 | `trident` | A trident that fights like a spear. | 1 Log, 3 Flint, 1 Rope | `damage` (42.5), `uses` (200), `start` (1) |
 | `rock_disguise` | Worn on the head; use it to hide like the Bush Hat, and creatures after her forget her. Moving ends it. Needs Rocks in the inventory (they aren't used up). | 4 Rocks, 1 Rope | `rocks` needed (3; 0 for none), `start` (0) |
@@ -221,6 +221,13 @@ python -m uv run tools/dst.py add item brave_bea bow --set damage=40 --set range
 
 `start` is how many she has when she first spawns (0 to 5); the lobby shows them with her
 starting items. Counts like `uses`, `arrows`, `rocks` and `start` are whole numbers.
+
+To start with Watniss's hunting kit, give the character a bow, a quiver and one
+stack of 20 arrows. The `arrows` setting still controls how many one craft makes.
+
+```sh
+python -m uv run tools/dst.py add item brave_bea bow --set start=1 --set start_quiver=1 --set start_arrows=20
+```
 
 ## Rename your character with `dst rename`
 

@@ -31,6 +31,8 @@ class _PartSource(TypedDict):
     symbol: str
     num: int
     dur: int
+    scale: float
+    angle: float
     path: str
     img: Image.Image
     px: float
@@ -111,6 +113,8 @@ def load_parts(exported_dir: Path | str, scml_path: Path | str) -> list[Part]:
                 symbol=folder,
                 num=num,
                 dur=_duration(entry, num, rel),
+                scale=float(entry.get("dst_scale", "1")),
+                angle=float(entry.get("dst_angle", "0")),
                 path=rel,
                 img=img,
                 px=px,
@@ -135,6 +139,33 @@ def _crop_box(img: Image.Image) -> tuple[int, int, int, int]:
         min(bb[2] + 1, img.width),
         min(bb[3] + 1, img.height),
     )
+
+
+def pose_sprite(part: Part) -> None:
+    """Apply the in-hand pose only at compile time, keeping source sheets at native resolution."""
+    scale, angle = part["scale"], part["angle"]
+    if scale == 1 and angle == 0:
+        return
+    source = part["img"]
+    if not (0 < scale <= ATLAS / max(source.size) and math.isfinite(angle)):
+        raise ValueError(f"{part['path']}: invalid dst_scale or dst_angle")
+    size = round(source.width * scale), round(source.height * scale)
+    if min(size) < 1:
+        raise ValueError(f"{part['path']}: dst_scale makes the sprite empty")
+    image = source.resize(size, Image.Resampling.LANCZOS)
+    # Pillow rotates counterclockwise about the canvas centre. Carry the grip
+    # through that same rotation and the translation of the expanded canvas.
+    dx, dy = (part["px"] - 0.5) * image.width, (0.5 - part["py"]) * image.height
+    if angle:
+        image = image.rotate(angle, Image.Resampling.BICUBIC, expand=True)
+        rad = math.radians(angle)
+        dx, dy = dx * math.cos(rad) + dy * math.sin(rad), dy * math.cos(rad) - dx * math.sin(rad)
+    rect = _crop_box(image)
+    crop = image.crop(rect)
+    if max(crop.size) > ATLAS:
+        raise ValueError(f"{part['path']}: posed frame exceeds {ATLAS}px atlas")
+    part["img"], part["rect"], part["crop"] = image, rect, crop
+    part["px"], part["py"] = 0.5 + dx / image.width, 0.5 - dy / image.height
 
 
 def pack(parts: list[Part]) -> list[Atlas]:
@@ -196,6 +227,8 @@ def build(
     when ANIM_BIN is given) into OUT_ZIP. Return the parts and atlases.
     """
     parts = load_parts(exported_dir, scml_path)
+    for part in parts:
+        pose_sprite(part)
     atlases = pack(parts)
     symbols: dict[str, list[BuildFrame]] = {}
     for p in parts:

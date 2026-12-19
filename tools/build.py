@@ -12,13 +12,14 @@ import addons
 import build_anim
 import character
 import lua_libs
+import sheets
 import stamp
 import ui
 from cutout_concept import save_cutout
 from verify import verify
 
 
-def compile_character(root: Path, settings: character.Settings) -> None:
+def compile_character(root: Path, settings: character.Settings) -> set[Path]:
     """Rebuild everything the settings ask for inside ROOT.
 
     That is the Lua libraries, the cutout, generated art, animation archives and UI images.
@@ -33,6 +34,7 @@ def compile_character(root: Path, settings: character.Settings) -> None:
         subprocess.run(  # noqa: S603 - fixed argument list: this Python running the toolkit's own generate.py
             [sys.executable, "-B", str(character.TOOLS / "generate.py"), str(root)], check=True, cwd=root
         )
+    edited = sheets.apply_pages(root, settings)
     for folder, archive, bank in character.builds(root, settings):
         build_anim.build(folder, folder / (folder.name + ".scml"), folder.name, archive, bank)
     if "ui" in settings:
@@ -40,9 +42,14 @@ def compile_character(root: Path, settings: character.Settings) -> None:
         for key in ("figure", "ghost", "portrait_frame", "modicon_frame"):
             if options.get(key):
                 options[key] = character.source(root, options[key])
+        for role in ("figure", "ghost"):
+            portrait = root / sheets.FOLDER / f"portrait-{role}.png"
+            if portrait.is_file():
+                options[role] = portrait
         ui.generate(root, root.name, options)
     else:
         ui.compile_all(root, root.name)
+    return edited
 
 
 def unchanged(src: Path, dst: Path) -> bool:
@@ -94,10 +101,10 @@ def build(root: Path, settings: character.Settings) -> str:
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp).resolve() / root.name
         shutil.copytree(root, stage, ignore=shutil.ignore_patterns(".git", "__pycache__"))
-        compile_character(stage, settings)
+        edited = compile_character(stage, settings)
         result = verify(stage, settings)
         changed = 0
-        for src in sorted(set(outputs(stage, settings))):
+        for src in sorted(edited.union(outputs(stage, settings))):
             dst = character.local(root, str(src.relative_to(stage)))
             if not unchanged(src, dst):
                 with build_anim.pending_output(dst) as pending:

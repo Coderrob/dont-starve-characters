@@ -9,6 +9,16 @@
 
 Every player in the world needs the mod too.
 
+## First hunt
+
+Watniss starts with a torch, a bow, a quiver and **20 arrows**. Equip the quiver
+in the body slot, move the arrow stack into it, then equip the bow. Each shot
+uses one arrow, even on a miss. An empty bow can only bash.
+
+Craft four more arrows with one twig, one flint and a feather from a crow,
+redbird, snowbird or canary. All four recipes produce the same arrows, so
+they stack together in the quiver.
+
 ## For mod makers
 
 This character was made with `tools/dst.py new`. From the repository, build and check it
