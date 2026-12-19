@@ -2,32 +2,15 @@
 
 Custom characters for Don't Starve Together. Each character folder is a complete mod.
 
-| Character | Folder | Who they are |
-| --- | --- | --- |
-| Awesome Isla | [`awesome_isla/`](awesome_isla/) | A kind, excitable ten-year-old with a purple bow. She never gets hungry, monsters can't hurt her, she glows in the dark, and her pet Tallbird guards her. |
-
 ## Meet the characters
 
-### Awesome Isla
-
-<img src="awesome_isla/bigportraits/awesome_isla.png" alt="Portrait of Awesome Isla: a smiling girl with long brown hair, a big purple bow and an ISLA t-shirt" width="200" align="right">
-
-*The Awesome One.* "This is literally the best day ever!"
-
-Isla is ten, kind to everyone, and so excited about the Constant she can barely stand still.
-She shares her snacks, her torch and her very best rocks with anybody who asks. The dark is a
-little bit scary, but that's OK: she glows.
-
-- Never, ever gets hungry
-- Monsters can't hurt her. At all.
-- Glows in the dark, like a little torch
-- Stays calm, even when it's spooky
-- Raises a pet Tallbird from an egg. It eats only rot, protects her, and turns back into an egg if it dies
-
-**Favorite color:** purple. **Favorite thing:** her fluffy purple bow.
-**Least favorite thing:** the dark (and bedtime, which is basically the dark).
-
-<br clear="right">
+| Portrait | Character | Play style |
+| --- | --- | --- |
+| <img src="awesome_isla/bigportraits/awesome_isla.png" alt="" width="56"> | [Awesome Isla](awesome_isla/) | Never gets hungry, glows in the dark, and raises a Tallbird that guards her. Monsters can't hurt her. |
+| <img src="dr_wholly/bigportraits/dr_wholly.png" alt="" width="56"> | [Dr Wholly](dr_wholly/) | Restores friends' sanity by the fire at night, calms beasts, and talks plants into growing faster. |
+| <img src="watniss/bigportraits/watniss.png" alt="" width="56"> | [Watniss](watniss/) | Shoots from afar but hits harder up close. She's afraid of the dark and gets nightmares in tents. |
+| <img src="wheeta/bigportraits/wheeta.png" alt="" width="56"> | [Wheeta](wheeta/) | Fights with a stale baguette and can use three rocks to disguise himself as a boulder. |
+| <img src="winnick/bigportraits/winnick.png" alt="" width="56"> | [Winnick](winnick/) | Wields a trident, throws a basket to catch rabbits, and sometimes catches two fish at once. |
 
 ## How to play as one of these characters
 
@@ -55,7 +38,8 @@ Useful options (run `./install.sh --help` for all of them):
 | `--character awesome_isla` | Install just this character |
 | `--game-dir PATH` | Use this game folder instead of looking for one |
 | `--dry-run` | Show what would happen without changing anything |
-| `--yes` | Answer yes to questions, like replacing an older install |
+| `--override` | Back up and replace installed characters without a replacement prompt |
+| `--yes` | Accept yes/no prompts, including game folder confirmation, and skip character selection |
 | `--verbose` | Also show each check and command |
 | `--log-file PATH` | Keep a timestamped record of everything it did |
 
@@ -63,7 +47,8 @@ Every message says which step it comes from, like `[steam]` or `[install]`. Erro
 went wrong, where, and how to fix it, and the run ends with a summary of what happened to each
 character. Exit codes: 0 done, 1 something wasn't installed, 2 bad options.
 
-If a character is already installed, the script asks first and backs up the old copy.
+To update just Winnick, run `./install.sh --character winnick --override`. The installer
+backs up the old copy before replacing it. Without `--override` or `--yes`, it asks first.
 
 Each character folder has its own copy of `install.sh` too. Run it from inside that folder to
 install just that character. This works even if you only downloaded that one folder.
@@ -114,8 +99,8 @@ The short version, for people who've done it before:
 3. Change names, story, stats, speed and voice with `dst.py set`, starting items with
    `dst.py items`, the menu art with `dst.py art`, and the id with `dst.py rename`.
 4. Give it real art (docs/4-make-the-art.md) and powers (docs/3-write-the-code.md).
-5. Add a row for the character to the table above, and a profile under **Meet the characters**
-   with its `bigportraits/<character>.png` portrait.
+5. Add a row to [Meet the characters](#meet-the-characters) with a portrait, a link to the
+   character's folder and a short description of how they play.
 
 Run the installer's tests after changing `install.sh` (they use fake game folders, never the
 real game):

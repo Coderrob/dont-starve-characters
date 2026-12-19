@@ -155,6 +155,66 @@ nameplate PNGs it already has instead of failing the build. If you leave out the
 
 ## Give items their own art
 
+### Equipment art style
+
+The visual reference is the [Refined Spear inventory icon](https://dontstarve.wiki.gg/images/thumb/Refined_Spear_Icon.png/119px-Refined_Spear_Icon.png?c68468).
+Equipment looks handmade and a little weathered. The silhouette identifies the item
+at a glance. Ink marks and small changes in color tell the player what it's made of.
+
+| Trident | Trap basket | Bow | Arrow | Baguette |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="../winnick/images/inventoryimages/winnick_trident.png" width="64" alt="Three silver tines and a teal grip"> | <img src="../winnick/images/inventoryimages/winnick_trap_basket.png" width="64" alt="Domed woven trap with a braided rim and teal rope handle"> | <img src="../watniss/images/inventoryimages/watniss_bow.png" width="64" alt="Crooked wooden bow with an olive wrap"> | <img src="../watniss/images/inventoryimages/watniss_arrow.png" width="64" alt="Chipped point and split ivory feathers"> | <img src="../wheeta/images/inventoryimages/wheeta_baguette.png" width="64" alt="Toasted crust with three pale cuts"> |
+
+- **Shape.** Long tools run from lower left to upper right in the inventory. The trap has
+  a low, uneven rim with a dark opening above crossed twigs. Clear gaps separate the trident's
+  tines and the bowstring from the limbs.
+- **Ink.** Uneven near-black contours taper into sharp corners. Short, broken strokes
+  follow the wood grain, curve around rope and cross the shadowed side of the crust.
+  The outside contour is stronger than the interior marks.
+- **Color and light.** Muted olive, brown and straw cover most surfaces. Faded teal
+  picks out the trident grip. A flat gray face and dark, chipped edges define each
+  tine and the flint arrowhead. Feathers and exposed bread crumb are warm ivory. The darkest
+  shadows sit under bindings and between strips of wicker.
+- **Framing.** These inventory icons use a transparent 64 × 64 canvas with at least
+  four pixels of clear margin around every tip and loose thread.
+  There is no background, glow or cast shadow.
+- **In play.** The same materials and markings carry through to every frame. The hand
+  pivot sits on the grip or the basket's rope handle. The arrow points right in its
+  flight frame. Held and ground sprites have their own dimensions and pivots in
+  the item's Spriter file.
+
+The [trap reference](https://oyster.ignimgs.com/mediawiki/apis.ign.com/dont-starve/1/1b/TrapFrame.jpg)
+shows how little detail a small prop needs. A few broken ink lines describe the weave.
+The ribs curve over the dome, the reeds end unevenly and one side falls into shadow. At thumbnail size,
+the gap under the rim and the forked stick distinguish the set trap from the sprung one.
+
+Winnick's throwable basket has a low wicker dome and a wide braided rim. The
+unmarked weave leaves the short teal throwing loop easy to spot. The inventory
+and held sprites show the open underside. The `side` animation uses that same pose
+in flight and on water. On land, `idle` props the rim on a twig. In `trap_pre` the
+basket lifts clear of the twig and drops flat. The closed basket rustles in
+`trap_loop` while the catch stays hidden.
+
+The same economy of line carries through the other items. The trident's center tine
+rises above two hooked barbs. Short twig stubs break up the bow's curve while the
+string stays taut. The arrow has a straight shaft and two ragged rows of feathers.
+The baguette is a long, evenly thick loaf with rounded ends and three diagonal cuts.
+Each cut has a jagged dark lip around pale crumb. Short cracks and patches of
+crosshatching along the toasted edge give the crust its brittle appearance.
+
+### Connect the item artwork
+
+The full-size equipment drawings live in each character's `tools/concept/items/`
+folder. When changing a drawing, export the inventory PNG and each affected rig
+frame before building. For Winnick's basket, `trap_basket.png` supplies the set
+pose, `trap_basket_full.png` the sprung pose and `trap_basket_flight.png` the
+inventory, held and airborne poses.
+
+The player requests frame 1 of `swap_object` while standing and running. Attacks
+can request other frames. For a single static hand sprite, the repository compiler
+reads `dst_duration="9"` on the frame 0 `<file>` in the item's SCML. That sprite
+covers indices 0 through 8. A file without this attribute covers one index.
+
 Items from `dst add item` (the bow, the trident, ...) borrow the game's art until you give
 them yours. `dst list` shows which: `item bow (stand-in art)` or `item bow (own art)`. Each
 item's stand-in is the `art` table in `scripts/brave_bea_<item>_def.lua`, and its

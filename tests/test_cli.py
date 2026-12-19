@@ -759,11 +759,11 @@ class Commands(Scratch):
         """Check that `dst install` passes its options on to install.sh."""
         with patch("subprocess.run", return_value=MagicMock(returncode=0)) as run:
             self.assert_ok("install", "--dry-run")
-            self.assert_ok("install", "brave_bea", "--dry-run", "--yes")
+            self.assert_ok("install", "brave_bea", "--dry-run", "--override")
         first, second = (call.args[0][1:] for call in run.call_args_list)
         self.assertEqual(first, [str(self.repo / "install.sh"), "--dry-run"])
         self.assertEqual(
-            second, [str(self.repo / "install.sh"), "--character", "brave_bea", "--dry-run", "--yes"]
+            second, [str(self.repo / "install.sh"), "--character", "brave_bea", "--dry-run", "--override"]
         )
 
     def test_install_options_keep_their_values(self) -> None:

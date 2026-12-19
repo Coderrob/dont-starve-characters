@@ -199,6 +199,26 @@ test_reinstall_with_yes_backs_up_and_replaces() {
         && expect_file "$(ls -d "$WORK"/tmp/dst-character-backups/isla-*/old-file.txt | head -n 1)"
 }
 
+test_override_backs_up_and_replaces_only_the_selected_mod() {
+    local repo game
+    repo="$(new_repo isla wes)"; game="$(new_game)"
+    run "$repo/install.sh" none --all --game-dir "$game"
+    : >"$game/mods/isla/old-file.txt"
+    : >"$game/mods/wes/old-file.txt"
+    run "$repo/install.sh" none --override --character isla --game-dir "$game"
+    expect_code 0 && expect_out "Old version backed up to" && expect_out "Installed: isla" \
+        && expect_no_file "$game/mods/isla/old-file.txt" && expect_file "$game/mods/wes/old-file.txt" \
+        && expect_file "$(ls -d "$WORK"/tmp/dst-character-backups/isla-*/old-file.txt | head -n 1)"
+}
+
+test_override_dry_run_keeps_the_old_version() {
+    local repo game; repo="$(new_repo isla)"; game="$(new_game)"
+    run "$repo/install.sh" none --game-dir "$game"
+    : >"$game/mods/isla/old-file.txt"
+    run "$repo/install.sh" none --override --dry-run --game-dir "$game"
+    expect_code 0 && expect_out "(after backup)" && expect_file "$game/mods/isla/old-file.txt"
+}
+
 test_reinstall_answering_yes_replaces() {
     local repo game; repo="$(new_repo isla)"; game="$(new_game)"
     run "$repo/install.sh" none --game-dir "$game"
@@ -220,7 +240,7 @@ test_reinstall_without_terminal_skips_safely_and_says_why() {
     run "$repo/install.sh" none --game-dir "$game"
     printf 'old\n' >"$game/mods/isla/old-file.txt"
     run "$repo/install.sh" none --game-dir "$game"
-    expect_code 0 && expect_out "there is no terminal to ask on. Use --yes" && expect_out "Skipped: isla" \
+    expect_code 0 && expect_out "there is no terminal to ask on. Use --override" && expect_out "Skipped: isla" \
         && expect_file "$game/mods/isla/old-file.txt"
 }
 
@@ -447,10 +467,10 @@ test_game_without_mods_folder_is_explained() {
     expect_code 1 && expect_out "has the game program but no mods folder"
 }
 
-test_unverified_game_refused_without_terminal() {
+test_override_does_not_approve_unverified_game() {
     local repo game; repo="$(new_repo isla)"; game="$(new_dir)/ds"
     mkdir -p "$game/bin" "$game/mods" && : >"$game/bin/dontstarve_steam.exe"
-    run "$repo/install.sh" none --game-dir "$game"
+    run "$repo/install.sh" none --override --game-dir "$game"
     expect_code 1 && expect_out "isn't confirmed to be Don't Starve Together" && expect_no_file "$game/mods/isla"
 }
 
@@ -502,7 +522,7 @@ test_file_in_the_way_blocks_and_is_left_alone() {
 test_non_mod_folder_in_the_way_blocks_and_is_left_alone() {
     local repo game; repo="$(new_repo isla)"; game="$(new_game)"
     mkdir -p "$game/mods/isla" && : >"$game/mods/isla/precious.txt"
-    run "$repo/install.sh" none --yes --game-dir "$game"
+    run "$repo/install.sh" none --override --game-dir "$game"
     expect_code 1 && expect_out "isn't a mod" && expect_file "$game/mods/isla/precious.txt"
 }
 

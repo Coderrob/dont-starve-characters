@@ -18,10 +18,10 @@ it into the game's `mods` folder. If something is missing, it tells you what and
 fix it.
 
 **Every time you change something,** run this again to put the new version in the game.
-Add `--yes` so it replaces the old copy without asking:
+Add `--override` so it replaces the old copy without asking:
 
 ```sh
-python -m uv run tools/dst.py install brave_bea --yes
+python -m uv run tools/dst.py install brave_bea --override
 ```
 
 It backs up the old copy first, just in case.
@@ -126,10 +126,10 @@ Open it and search for your folder name and for the word `WARNING`. Lines about 
 character tell you which file the game couldn't find or read.
 
 **Something looks wrong in the art.** Fix it with the tools in guide 4. Then run
-`python -m uv run tools/dst.py install brave_bea --yes` again and restart the world.
+`python -m uv run tools/dst.py install brave_bea --override` again and restart the world.
 
 **After any change,** go back to the main menu, run
-`python -m uv run tools/dst.py install brave_bea --yes` again, and host the world again. The game only reads your files when a world starts.
+`python -m uv run tools/dst.py install brave_bea --override` again, and host the world again. The game only reads your files when a world starts.
 
 ## Step 7: Test with a friend
 
