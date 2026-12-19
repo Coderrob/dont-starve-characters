@@ -414,7 +414,8 @@ class AddOns(Scratch):
                 )
         self.assert_ok("add", "item", "brave_bea", "rock_disguise", "--set", "rocks=5")
         self.assertEqual(
-            addons.record(character.read_settings(root), "item", "rock_disguise")["settings"], {"rocks": "5"}
+            addons.record(character.read_settings(root), "item", "rock_disguise")["settings"],
+            {"rocks": "5", "start": "0"},
         )
 
     def test_refreshing_keeps_the_order_of_records(self) -> None:

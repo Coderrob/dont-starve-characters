@@ -5,10 +5,10 @@
         <file id="1" name="face/face-1.png" width="200" height="200" pivot_x="0.542747" pivot_y="0.570502" />
         <file id="2" name="face/face-2.png" width="200" height="200" pivot_x="0.542747" pivot_y="0.570502" />
         <file id="3" name="face/face-3.png" width="200" height="200" pivot_x="0.542747" pivot_y="0.570502" />
-        <file id="4" name="face/face-4.png" width="200" height="200" pivot_x="0.622747" pivot_y="0.570002" />
-        <file id="5" name="face/face-5.png" width="200" height="200" pivot_x="0.622747" pivot_y="0.570002" />
-        <file id="6" name="face/face-6.png" width="200" height="200" pivot_x="0.622747" pivot_y="0.570002" />
-        <file id="7" name="face/face-7.png" width="200" height="200" pivot_x="0.622747" pivot_y="0.570002" />
+        <file id="4" name="face/face-4.png" width="200" height="200" pivot_x="0.597747" pivot_y="0.540002" />
+        <file id="5" name="face/face-5.png" width="200" height="200" pivot_x="0.597747" pivot_y="0.540002" />
+        <file id="6" name="face/face-6.png" width="200" height="200" pivot_x="0.597747" pivot_y="0.540002" />
+        <file id="7" name="face/face-7.png" width="200" height="200" pivot_x="0.597747" pivot_y="0.540002" />
         <file id="8" name="face/face-8.png" width="200" height="200" pivot_x="0.542747" pivot_y="0.570502" />
         <file id="9" name="face/face-9.png" width="200" height="200" pivot_x="0.542747" pivot_y="0.570502" />
         <file id="10" name="face/face-10.png" width="200" height="200" pivot_x="0.542747" pivot_y="0.570502" />
@@ -193,7 +193,7 @@
 		<file id="0" name="SWAP_ICON/SWAP_ICON-0.png" width="268" height="244" pivot_x="0.5" pivot_y="0.5" />
 	</folder>
     <folder id="19" name="face_sail">
-        <file id="0" name="face_sail/face_sail-0.png" width="200" height="200" pivot_x="0.622747" pivot_y="0.570002" />
+        <file id="0" name="face_sail/face_sail-0.png" width="200" height="200" pivot_x="0.597747" pivot_y="0.540002" />
     </folder>
     <entity id="0" name="template">
         <animation id="0" name="BUILD_PLAYER" length="1000">

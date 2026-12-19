@@ -11,6 +11,13 @@
       "help": "how far it can be thrown (a Boomerang reaches 12)",
       "minimum": 2,
       "maximum": 16
+    },
+    "start": {
+      "type": "integer",
+      "default": "0",
+      "help": "how many the character starts with, from 0 to 5",
+      "minimum": 0,
+      "maximum": 5
     }
   },
   "speech": ["DESCRIBE.{{ID}}_TRAP_BASKET"]

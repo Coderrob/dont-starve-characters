@@ -137,7 +137,7 @@ Options:
   --all              Install every character without asking.
   --game-dir PATH    Use this game folder instead of looking for one.
   --no-search        Don't search the drives if the game isn't in a default place.
-  --full             Also copy the mod-making files (tools/, exported/, READMEs, concept art).
+  --full             Also copy the mod-making files (tools/, exported/, READMEs, concept art, previews).
   --dry-run          Show what would happen, but change nothing.
   -y, --yes          Answer yes to questions (it never guesses a path).
   --verbose          Also show each check and command.
@@ -1350,7 +1350,7 @@ readonly DST_APPID=322330
 readonly GAME_PROGRAMS=(bin64/dontstarve_steam_x64.exe bin64/dontstarve_steam_x64
                         bin/dontstarve_steam.exe bin/dontstarve_steam)
 # Files that are for making a mod, not playing it. Left out unless --full is given.
-readonly DEV_ONLY=(tools exported character.json install.sh .git .gitignore .gitattributes __pycache__ '*.md' '*concept*')
+readonly DEV_ONLY=(tools exported character.json install.sh .git .gitignore .gitattributes __pycache__ '*.md' '*concept*' '*preview*')
 readonly GAME_STRATEGIES=(mods_from_argument mods_from_defaults mods_from_search mods_from_prompt)
 readonly REQUIRED_COMMANDS=(awk sed grep tar cmp find cut wc tr date mkdir cp mv rm)
 

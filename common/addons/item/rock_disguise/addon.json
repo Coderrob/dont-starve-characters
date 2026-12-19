@@ -11,6 +11,13 @@
       "help": "Rocks they must carry to hide (a whole number; 0 means none). They aren't used up",
       "minimum": 0,
       "maximum": 20
+    },
+    "start": {
+      "type": "integer",
+      "default": "0",
+      "help": "how many the character starts with, from 0 to 5",
+      "minimum": 0,
+      "maximum": 5
     }
   },
   "speech": ["ANNOUNCE_NEED_ROCKS", "DESCRIBE.{{ID}}_ROCK_DISGUISE"]

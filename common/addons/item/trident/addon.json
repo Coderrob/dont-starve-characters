@@ -18,6 +18,13 @@
       "help": "hits before it breaks (a Spear lasts 150)",
       "minimum": 1,
       "maximum": 1000
+    },
+    "start": {
+      "type": "integer",
+      "default": "1",
+      "help": "how many the character starts with, from 0 to 5",
+      "minimum": 0,
+      "maximum": 5
     }
   },
   "speech": ["DESCRIBE.{{ID}}_TRIDENT"]

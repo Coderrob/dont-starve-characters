@@ -108,7 +108,8 @@ compiles the result, and `common/` Lua is held to the same complexity limit as b
 ## Shared Lua libraries
 
 Gameplay code that more than one character can use lives in `common/lua/<library>/`,
-for example [`petkit`](../common/lua/petkit/README.md) for pets. A mod has to work on
+for example [`petkit`](../common/lua/petkit/README.md) for pets, `lines` for saying a
+character's lines, and `calm` for making creatures leave a target alone for a while. A mod has to work on
 its own, and DST shares one `require` path between all enabled mods, so each mod gets
 its own copy under its own name. For `"lua": ["petkit"]` in `brave_bea/character.json`,
 `dst build` writes `brave_bea/scripts/brave_bea_petkit/` and turns `require "petkit/pet"`
