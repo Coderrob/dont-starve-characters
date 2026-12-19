@@ -201,7 +201,8 @@ The tool remembers your settings, so running `add` again keeps them. To change o
 `dst remove perk brave_bea damage`. If you changed one of an add-on's files, `remove`
 leaves it in place; add `--force` to delete it anyway.
 
-Items are things only your character can craft, from their own tab in the crafting menu.
+Items are things only your character can craft. They're in the crafting menu's tab with your
+character's portrait, and in the game's matching tab too (Weapons for the trident, say).
 They use the game's art (a blow dart, the Bush Hat and so on) until you give them your own:
 each item's `scripts/brave_bea_<item>_def.lua` has one `art` table that names its pictures (guide 4 shows how to use your own).
 
@@ -212,13 +213,14 @@ python -m uv run tools/dst.py add item brave_bea bow --set damage=40 --set range
 
 | Item | What it is | Recipe | Settings |
 | --- | --- | --- | --- |
-| `bow` | A bow, arrows and a quiver. Wear the quiver (body slot, holds only the arrows) and the bow shoots one arrow per shot, from far away. Arrows hit harder the closer the target. With no arrows it only bashes. | Bow: 1 Rope, 3 Twigs. 4 arrows: 1 Twigs, 1 Crow Feather, 1 Flint. Quiver: 1 Pig Skin, 1 Rope. | `damage` (34), `close_bonus` (0.25 = a quarter more up close), `range` (12), `uses` (100), `arrows` made per craft (4) |
-| `baguette` | A stale baguette that fights like a spear, only harder. She starts with one. | 3 Seeds, 1 Ash | `damage` (51), `uses` (150) |
-| `trident` | A trident that fights like a spear. | 1 Log, 3 Flint, 1 Rope | `damage` (42.5), `uses` (200) |
-| `rock_disguise` | Worn on the head; use it to hide like the Bush Hat, and creatures after her forget her. Moving ends it. Needs Rocks in the inventory (they aren't used up). | 4 Rocks, 1 Rope | `rocks` needed (3; 0 for none) |
-| `trap_basket` | The game's trap, but thrown. It catches what the trap catches where it lands; otherwise it lands as a set trap. | 6 Cut Grass, 2 Twigs, 1 Rope | `range` (8) |
+| `bow` | A bow, arrows and a quiver. Wear the quiver (body slot, holds only the arrows) and the bow shoots one arrow per shot, from far away. Arrows hit harder the closer the target. With no arrows it only bashes. | Bow: 1 Rope, 3 Twigs. 4 arrows: 1 Twigs, 1 Crow Feather, 1 Flint. Quiver: 1 Pig Skin, 1 Rope. | `damage` (34), `close_bonus` (0.25 = a quarter more up close), `range` (12), `uses` (100), `arrows` made per craft (4), `start`: bows she starts with (0) |
+| `baguette` | A stale baguette that fights like a spear, only harder. | 3 Seeds, 1 Ash | `damage` (51), `uses` (150), `start` (1) |
+| `trident` | A trident that fights like a spear. | 1 Log, 3 Flint, 1 Rope | `damage` (42.5), `uses` (200), `start` (1) |
+| `rock_disguise` | Worn on the head; use it to hide like the Bush Hat, and creatures after her forget her. Moving ends it. Needs Rocks in the inventory (they aren't used up). | 4 Rocks, 1 Rope | `rocks` needed (3; 0 for none), `start` (0) |
+| `trap_basket` | The game's trap, but thrown. It catches what the trap catches where it lands; otherwise it lands as a set trap. | 6 Cut Grass, 2 Twigs, 1 Rope | `range` (8), `start` (0) |
 
-Counts like `uses`, `arrows` and `rocks` are whole numbers.
+`start` is how many she has when she first spawns (0 to 5); the lobby shows them with her
+starting items. Counts like `uses`, `arrows`, `rocks` and `start` are whole numbers.
 
 ## Rename your character with `dst rename`
 

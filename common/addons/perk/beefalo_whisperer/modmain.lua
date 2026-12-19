@@ -13,65 +13,14 @@ do
     local SPEECH, LINE = "{{ID}}", "ANNOUNCE_BEEFALO_CALMED"
     local RADIUS, PERIOD, CALM = {{radius}}, {{period}}, {{calm}}
     local SAY_GAP = 10
-    local CALMS = "perk_beefalo_whisperer_{{id}}"
+    -- A calmed beefalo is put on the game's "don't fight this one" list (see the calm library).
+    local Calm = G.require("{{id}}_calm/calm").New("perk_beefalo_whisperer_{{id}}", CALM)
     local BEEFALO = { "beefalo" }
     local CANT = { "INLIMBO", "player" }
 
     local speech = G.STRINGS.CHARACTERS.{{ID}}
     if speech[LINE] == nil then
         speech[LINE] = { "There, there. Let it all out.", "Who's a big angry fluffball? You are." }
-    end
-
-    -- The calm adds the target to the game's own "don't fight this one" list on the beefalo's
-    -- combat component. This perk keeps its own note of each calm it started (with the
-    -- timer that ends it), so it only ever takes away what it added.
-    local function StopCalm(beefalo, target)
-        beefalo[CALMS][target] = nil
-        local combat = beefalo.components.combat
-        if combat ~= nil then
-            combat:RemoveShouldAvoidAggro(target)
-        end
-    end
-
-    local function AttackerOf(data)
-        return data ~= nil and data.attacker or nil
-    end
-
-    local function CalmTimer(beefalo, attacker)
-        return attacker ~= nil and beefalo[CALMS][attacker] or nil
-    end
-
-    -- Hit while calm: the calm toward that attacker ends and the beefalo fights back.
-    local function OnAttacked(beefalo, data)
-        local attacker = AttackerOf(data)
-        local timer = CalmTimer(beefalo, attacker)
-        if timer ~= nil then
-            timer:Cancel()
-            StopCalm(beefalo, attacker)
-            beefalo.components.combat:SetTarget(attacker)
-        end
-    end
-
-    local function CalmsOf(beefalo)
-        if beefalo[CALMS] == nil then
-            beefalo[CALMS] = {}
-            beefalo:ListenForEvent("attacked", OnAttacked)
-        end
-        return beefalo[CALMS]
-    end
-
-    -- Calming again restarts the timer. The timer lives on the beefalo, so it goes away
-    -- with it.
-    local function Calm(beefalo, target)
-        local calms = CalmsOf(beefalo)
-        local combat = beefalo.components.combat
-        if calms[target] ~= nil then
-            calms[target]:Cancel()
-        else
-            combat:SetShouldAvoidAggro(target)
-        end
-        combat:DropTarget()
-        calms[target] = beefalo:DoTaskInTime(CALM, StopCalm, target)
     end
 
     -- In heat, the whole herd is "in mood" (the beefalo prefab gives GetIsInMood).

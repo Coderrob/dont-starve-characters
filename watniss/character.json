@@ -22,7 +22,8 @@
         "close_bonus": "0.25",
         "range": "12",
         "uses": "100",
-        "arrows": "4"
+        "arrows": "4",
+        "start": "0"
       }
     },
     "perk afraid_of_dark": {

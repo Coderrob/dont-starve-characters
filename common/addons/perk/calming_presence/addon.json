@@ -1,5 +1,6 @@
 {
   "description": "Calming presence: creatures near the character that are fighting a nearby player may calm down and leave that player alone for a while. Bosses don't calm.",
+  "lua": ["calm"],
   "settings": {
     "radius": {
       "type": "number",

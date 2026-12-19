@@ -18,7 +18,8 @@
       },
       "settings": {
         "damage": "51",
-        "uses": "150"
+        "uses": "150",
+        "start": "1"
       }
     },
     "item rock_disguise": {
@@ -27,7 +28,8 @@
         "scripts/prefabs/wheeta_rock_disguise.lua": "b7611f5386903be1"
       },
       "settings": {
-        "rocks": "3"
+        "rocks": "3",
+        "start": "0"
       }
     },
     "perk enemy_magnet": {

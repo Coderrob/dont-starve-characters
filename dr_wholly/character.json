@@ -1,6 +1,6 @@
 {
   "id": "dr_wholly",
-  "lua": ["lines"],
+  "lua": ["lines", "calm"],
   "addons": {
     "perk fireside_therapy": {
       "files": {},

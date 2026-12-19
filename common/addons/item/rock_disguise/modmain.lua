@@ -8,6 +8,19 @@ do
 
     PrefabFiles[#PrefabFiles + 1] = "{{id}}_rock_disguise"
 
+    -- {{start}} in the starting items (a new character gets them when they first spawn),
+    -- and its picture in the lobby.
+    local starting_items = GLOBAL.TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT
+    local start = starting_items.{{ID}} or {}
+    starting_items.{{ID}} = start
+    for _ = 1, {{start}} do
+        start[#start + 1] = DISGUISE.name
+    end
+    GLOBAL.TUNING.STARTING_ITEM_IMAGE_OVERRIDE[DISGUISE.name] = {
+        atlas = DISGUISE.art.atlas or GLOBAL.GetInventoryItemAtlas(DISGUISE.art.image .. ".tex"),
+        image = DISGUISE.art.image .. ".tex",
+    }
+
     local function Ingredients(list)
         local ingredients = {}
         for _, entry in ipairs(list) do
@@ -16,12 +29,13 @@ do
         return ingredients
     end
 
-    -- In {{name}}'s own crafting tab: only characters with the owner tag can make it.
+    -- In {{name}}'s own crafting tab (and the game's matching tab): only characters with the
+    -- owner tag can make it.
     AddCharacterRecipe(DISGUISE.name, Ingredients(DISGUISE.recipe), GLOBAL.TECH.NONE, {
         builder_tag = DISGUISE.owner_tag,
         image = DISGUISE.art.image .. ".tex",
         atlas = DISGUISE.art.atlas,
-    })
+    }, { "CLOTHING" })
 
     -- Characters made by tools/dst.py already have the owner tag; this covers any that don't.
     AddPrefabPostInit("{{id}}", function(inst)

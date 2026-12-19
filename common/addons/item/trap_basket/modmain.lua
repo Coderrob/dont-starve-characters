@@ -10,6 +10,19 @@ do
         AddMinimapAtlas(BASKET.art.minimap_atlas)
     end
 
+    -- {{start}} in the starting items (a new character gets them when they first spawn),
+    -- and its picture in the lobby.
+    local starting_items = GLOBAL.TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT
+    local start = starting_items.{{ID}} or {}
+    starting_items.{{ID}} = start
+    for _ = 1, {{start}} do
+        start[#start + 1] = BASKET.name
+    end
+    GLOBAL.TUNING.STARTING_ITEM_IMAGE_OVERRIDE[BASKET.name] = {
+        atlas = BASKET.art.atlas or GLOBAL.GetInventoryItemAtlas(BASKET.art.image .. ".tex"),
+        image = BASKET.art.image .. ".tex",
+    }
+
     local function Ingredients(list)
         local ingredients = {}
         for _, entry in ipairs(list) do
@@ -18,12 +31,13 @@ do
         return ingredients
     end
 
-    -- In {{name}}'s own crafting tab: only characters with the owner tag can make it.
+    -- In {{name}}'s own crafting tab (and the game's matching tab): only characters with the
+    -- owner tag can make it.
     AddCharacterRecipe(BASKET.name, Ingredients(BASKET.recipe), GLOBAL.TECH.NONE, {
         builder_tag = BASKET.owner_tag,
         image = BASKET.art.image .. ".tex",
         atlas = BASKET.art.atlas,
-    })
+    }, { "TOOLS", "GARDENING" })
 
     -- Characters made by tools/dst.py already have the owner tag; this covers any that don't.
     AddPrefabPostInit("{{id}}", function(inst)

@@ -101,23 +101,25 @@ local skin_modes = {
 AddModCharacter("wheeta", "MALE", skin_modes)
 
 -- [dst add-on: item baguette] Added by `dst add`. Don't edit this block: `dst remove item wheeta baguette` takes it out.
--- Wheeta's stale baguette, a spear-like weapon Wheeta starts with and only Wheeta can craft.
+-- Wheeta's stale baguette, a spear-like weapon Wheeta starts with (1) and only Wheeta can craft.
 -- Its stats, recipe and art: scripts/wheeta_baguette_def.lua.
 -- Change it with: dst add item wheeta baguette --set damage=60 --set uses=100
 do
-    local STRINGS, TUNING = GLOBAL.STRINGS, GLOBAL.TUNING
+    local STRINGS = GLOBAL.STRINGS
     local BAGUETTE = GLOBAL.require("wheeta_baguette_def")
     local ART = BAGUETTE.art
 
     PrefabFiles[#PrefabFiles + 1] = "wheeta_baguette"
 
-    -- One in the starting items (a new character gets it when they first spawn).
-    local starting_items = TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT
+    -- 1 in the starting items (a new character gets them when they first spawn),
+    -- and its picture in the lobby.
+    local starting_items = GLOBAL.TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT
     local start = starting_items.WHEETA or {}
     starting_items.WHEETA = start
-    start[#start + 1] = BAGUETTE.name
-    -- Its picture in the lobby.
-    TUNING.STARTING_ITEM_IMAGE_OVERRIDE[BAGUETTE.name] = {
+    for _ = 1, 1 do
+        start[#start + 1] = BAGUETTE.name
+    end
+    GLOBAL.TUNING.STARTING_ITEM_IMAGE_OVERRIDE[BAGUETTE.name] = {
         atlas = ART.atlas or GLOBAL.GetInventoryItemAtlas(ART.image .. ".tex"),
         image = ART.image .. ".tex",
     }
@@ -130,12 +132,13 @@ do
         return ingredients
     end
 
-    -- In Wheeta's own crafting tab: only characters with the owner tag can make it.
+    -- In Wheeta's own crafting tab (and the game's matching tab): only characters with the
+    -- owner tag can make it.
     AddCharacterRecipe(BAGUETTE.name, Ingredients(BAGUETTE.recipe), GLOBAL.TECH.NONE, {
         builder_tag = BAGUETTE.owner_tag,
         image = ART.image .. ".tex",
         atlas = ART.atlas,
-    })
+    }, { "WEAPONS" })
 
     -- Characters made by tools/dst.py already have the owner tag; this covers any that don't.
     AddPrefabPostInit("wheeta", function(inst)
@@ -165,6 +168,19 @@ do
 
     PrefabFiles[#PrefabFiles + 1] = "wheeta_rock_disguise"
 
+    -- 0 in the starting items (a new character gets them when they first spawn),
+    -- and its picture in the lobby.
+    local starting_items = GLOBAL.TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT
+    local start = starting_items.WHEETA or {}
+    starting_items.WHEETA = start
+    for _ = 1, 0 do
+        start[#start + 1] = DISGUISE.name
+    end
+    GLOBAL.TUNING.STARTING_ITEM_IMAGE_OVERRIDE[DISGUISE.name] = {
+        atlas = DISGUISE.art.atlas or GLOBAL.GetInventoryItemAtlas(DISGUISE.art.image .. ".tex"),
+        image = DISGUISE.art.image .. ".tex",
+    }
+
     local function Ingredients(list)
         local ingredients = {}
         for _, entry in ipairs(list) do
@@ -173,12 +189,13 @@ do
         return ingredients
     end
 
-    -- In Wheeta's own crafting tab: only characters with the owner tag can make it.
+    -- In Wheeta's own crafting tab (and the game's matching tab): only characters with the
+    -- owner tag can make it.
     AddCharacterRecipe(DISGUISE.name, Ingredients(DISGUISE.recipe), GLOBAL.TECH.NONE, {
         builder_tag = DISGUISE.owner_tag,
         image = DISGUISE.art.image .. ".tex",
         atlas = DISGUISE.art.atlas,
-    })
+    }, { "CLOTHING" })
 
     -- Characters made by tools/dst.py already have the owner tag; this covers any that don't.
     AddPrefabPostInit("wheeta", function(inst)
