@@ -179,6 +179,11 @@ def generate(root: Path, config: dict[str, str]) -> None:
     outfit(parts, PALETTE, "")
     sweater(parts, sheet)
     special_poses(parts, sheet)
+    # Keep the profile over the sweater during the forward lean of an attack.
+    for symbol, indices in (("headbase", (1,)), ("headbase_hat", (1,)), ("face", (4, 5, 6, 7))):
+        for i in indices:
+            x, y = parts.pivot(symbol, i)
+            parts.replace(symbol, i, parts.image(symbol, i), (x + 7, y - 5))
     icon = leftover_frames.swap_icon(parts.image("SWAP_ICON", 0), source / "dr_wholly_figure.png")
     parts.replace("SWAP_ICON", 0, icon)
     parts.save(root / "exported" / root.name)
