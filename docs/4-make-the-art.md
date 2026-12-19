@@ -175,8 +175,8 @@ at a glance. Ink marks and small changes in color tell the player what it's made
   picks out the trident grip. A flat gray face and dark, chipped edges define each
   tine and the flint arrowhead. Feathers and exposed bread crumb are warm ivory. The darkest
   shadows sit under bindings and between strips of wicker.
-- **Framing.** These icons use a transparent 128 × 128 canvas with a clear margin
-  around every tip and loose thread. The silhouette stays readable at 64 × 64.
+- **Framing.** These inventory icons use a transparent 64 × 64 canvas with at least
+  four pixels of clear margin around every tip and loose thread.
   There is no background, glow or cast shadow.
 - **In play.** The same materials and markings carry through to every frame. The hand
   pivot sits on the grip or the basket's rope handle. The arrow points right in its
@@ -209,6 +209,11 @@ folder. When changing a drawing, export the inventory PNG and each affected rig
 frame before building. For Winnick's basket, `trap_basket.png` supplies the set
 pose, `trap_basket_full.png` the sprung pose and `trap_basket_flight.png` the
 inventory, held and airborne poses.
+
+The player requests frame 1 of `swap_object` while standing and running. Attacks
+can request other frames. For a single static hand sprite, the repository compiler
+reads `dst_duration="9"` on the frame 0 `<file>` in the item's SCML. That sprite
+covers indices 0 through 8. A file without this attribute covers one index.
 
 Items from `dst add item` (the bow, the trident, ...) borrow the game's art until you give
 them yours. `dst list` shows which: `item bow (stand-in art)` or `item bow (own art)`. Each

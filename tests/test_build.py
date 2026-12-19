@@ -53,9 +53,20 @@ class CharacterBuild(unittest.TestCase):
         _, name, frames = geometry["symbols"][0]
         self.assertEqual(name, "hand")
         frame = frames[0]
+        self.assertEqual(frame["dur"], 1)
         self.assertEqual((frame["num"], frame["x"], frame["y"]), (7, -6, -8))
         rendered = render_frame(geometry, atlases, frame)
         self.assertEqual(rendered.getchannel("A").getextrema(), (128, 128))
+
+    def test_sprite_duration(self) -> None:
+        """Keep the full requested frame range in build.bin and reject empty ranges."""
+        self.write_scml(self.entry.replace("<file ", '<file dst_duration="9" '))
+        self.compile()
+        geometry, _ = load_zip(self.archive)
+        self.assertEqual(geometry["symbols"][0][2][0]["dur"], 9)
+        self.write_scml(self.entry.replace("<file ", '<file dst_duration="0" '))
+        with self.assertRaisesRegex(ValueError, "invalid dst_duration"):
+            self.compile()
 
     def test_build_only_and_transparent_frame(self) -> None:
         """Check that a fully transparent frame builds and verifies, with no anim.bin without a bank."""

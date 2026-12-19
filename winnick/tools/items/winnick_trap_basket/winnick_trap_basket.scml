@@ -5,6 +5,6 @@
     <file id="2" name="ground/ground-2.png" width="96" height="64" pivot_x="0.5" pivot_y="0.5" />
   </folder>
   <folder id="1" name="swap_winnick_trap_basket">
-    <file id="0" name="swap_winnick_trap_basket/swap_winnick_trap_basket-0.png" width="80" height="64" pivot_x="0.475" pivot_y="0.859375" />
+    <file id="0" name="swap_winnick_trap_basket/swap_winnick_trap_basket-0.png" dst_duration="9" width="80" height="64" pivot_x="0.475" pivot_y="0.859375" />
   </folder>
 </spriter_data>

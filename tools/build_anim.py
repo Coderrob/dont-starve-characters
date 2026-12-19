@@ -30,6 +30,7 @@ OPAQUE_ALPHA = 2  # texels above this alpha count as drawn when cropping a frame
 class _PartSource(TypedDict):
     symbol: str
     num: int
+    dur: int
     path: str
     img: Image.Image
     px: float
@@ -57,6 +58,14 @@ class Atlas(TypedDict):
 
 def _r4(v: int) -> int:
     return (v + 3) // 4 * 4
+
+
+def _duration(entry: ET.Element, num: int, rel: str) -> int:
+    """Read how many frame indices a single sprite covers, for example on swap_object."""
+    duration = int(entry.get("dst_duration", "1"))
+    if not 1 <= duration <= 0x100000000 - num:
+        raise ValueError(f"{rel}: invalid dst_duration {duration}")
+    return duration
 
 
 def load_parts(exported_dir: Path | str, scml_path: Path | str) -> list[Part]:
@@ -101,6 +110,7 @@ def load_parts(exported_dir: Path | str, scml_path: Path | str) -> list[Part]:
             Part(
                 symbol=folder,
                 num=num,
+                dur=_duration(entry, num, rel),
                 path=rel,
                 img=img,
                 px=px,
@@ -208,7 +218,7 @@ def build(
             (x0, y1, 0, u0, vb, a),
         ]
         symbols.setdefault(p["symbol"], []).append(
-            BuildFrame(num=p["num"], dur=1, x=fx, y=fy, w=float(width), h=float(height), verts=verts)
+            BuildFrame(num=p["num"], dur=p["dur"], x=fx, y=fy, w=float(width), h=float(height), verts=verts)
         )
     sym_list = [(s, sorted(f, key=lambda f: f["num"])) for s, f in symbols.items()]
     names = [f"atlas-{i}.tex" for i in range(len(atlases))]
